@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>typosrs · 智能背单词</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+          <div class="brand-title">typosrs</div>
+          <div class="brand-sub">FSRS 智能记忆引擎</div>
+        </div>
+      </div>
+
+      <div class="deck-selector">
+        <label for="deckSelect">当前词库</label>
+        <select id="deckSelect"></select>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="study">
+          <span class="nav-ico">🧠</span> 先记后考
+        </button>
+        <button class="nav-btn" data-view="weak">
+          <span class="nav-ico">🚑</span> 错词急救本
+          <span class="badge" id="weakBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="match">
+          <span class="nav-ico">⚡</span> 词义连连看
+        </button>
+        <button class="nav-btn" data-view="rush">
+          <span class="nav-ico">🏆</span> 3分钟冲榜
+        </button>
+        <button class="nav-btn" data-view="dashboard">
+          <span class="nav-ico">📊</span> 记忆仪表盘
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="toggle-row">
+          <span>🔊 受击与成功音效</span>
+          <input type="checkbox" id="sfxToggle" checked />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- Face ID Style Success Overlay -->
+      <div id="faceIdOverlay" class="faceid-overlay hidden">
+        <div class="faceid-ring">
+          <svg viewBox="0 0 80 80" class="faceid-svg">
+            <circle class="faceid-circle" cx="40" cy="40" r="34" />
+            <path class="faceid-check" d="M24 41 L35 52 L57 29" />
+          </svg>
+        </div>
+        <div id="faceIdLabel" class="faceid-label">掌握 +1</div>
+      </div>
+
+      <!-- VIEW 1: Study (Learn -> Erase-Word Recall Meaning -> Spell Word) -->
+      <section id="view-study" class="view active">
+        <header class="view-header">
+          <div class="phase-pills">
+            <span class="pill" data-phase="0">1. 记忆卡片</span>
+            <span class="pill" data-phase="1">2. 抹词写义</span>
+            <span class="pill" data-phase="2">3. 看义拼词</span>
+          </div>
+          <div class="live-metrics">
+            <span id="studyProgress">1 / 5</span>
+            <span class="combo-pill" id="studyCombo">🔥 0 连击</span>
+          </div>
+        </header>
+
+        <div class="glass-card study-card" id="studyCard">
+          <!-- Dynamic study stage rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: Weak Words Hub -->
+      <section id="view-weak" class="view">
+        <header class="view-header">
+          <h2>🚑 错词急救本 & 薄弱词汇总</h2>
+          <button class="btn primary" id="startWeakBtn">专攻薄弱词</button>
+        </header>
+        <div class="glass-card" id="weakList"></div>
+      </section>
+
+      <!-- VIEW 3: Match Mini-Game -->
+      <section id="view-match" class="view">
+        <header class="view-header">
+          <h2>⚡ 词义连连看（5 组极速消消乐）</h2>
+          <div class="live-metrics">
+            <span id="matchTimer">0.0s</span>
+            <span id="matchMistakes">失误 0</span>
+            <button class="btn ghost" id="restartMatchBtn">换一组</button>
+          </div>
+        </header>
+        <div class="glass-card match-board" id="matchBoard"></div>
+        <p class="hint-line">支持鼠标点击，或键盘按 <b>1-5</b> 选英文 + <b>a-e</b> 配对中文</p>
+      </section>
+
+      <!-- VIEW 4: 3-Minute Rush & Dual Leaderboard -->
+      <section id="view-rush" class="view">
+        <header class="view-header">
+          <h2>🏆 3 分钟极限冲榜 & 双排行榜</h2>
+          <div class="live-metrics">
+            <span class="timer-pill" id="rushTimer">03:00</span>
+            <span class="combo-pill" id="rushScore">0 题</span>
+          </div>
+        </header>
+
+        <div class="rush-layout">
+          <div class="glass-card rush-arena" id="rushArena"></div>
+          <div class="leaderboards-grid">
+            <div class="glass-card lb-card">
+              <h3>⚡ 3 分钟冲榜 Top 10</h3>
+              <div id="rushBoardList"></div>
+            </div>
+            <div class="glass-card lb-card">
+              <h3>📚 累计记忆词数榜</h3>
+              <div id="masteryBoardList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Dashboard -->
+      <section id="view-dashboard" class="view">
+        <header class="view-header">
+          <h2>📊 记忆曲线 & 战报仪表盘</h2>
+        </header>
+        <div class="stat-cards" id="dashStats"></div>
+        <div class="glass-card chart-card">
+          <h3>未来 7 天 FSRS 到期复习量预测</h3>
+          <div class="bar-chart" id="forecastChart"></div>
+        </div>
+        <div class="glass-card chart-card">
+          <h3>近 14 天打卡热力图</h3>
+          <div class="heatmap" id="heatmapGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
