@@ -1,0 +1,14 @@
+[
+  {"id":"abundant","text":"abundant","phonetic":"/əˈbʌndənt/","meaning":"adj. 丰富的；充裕的","keywords":["丰富","充裕","大量"],"example":"The region has abundant natural resources."},
+  {"id":"accurate","text":"accurate","phonetic":"/ˈækjərət/","meaning":"adj. 准确的；精确的","keywords":["准确","精确"],"example":"Make sure your measurements are accurate."},
+  {"id":"adapt","text":"adapt","phonetic":"/əˈdæpt/","meaning":"v. 适应；改编","keywords":["适应","改编","调整"],"example":"It takes time to adapt to a new environment."},
+  {"id":"allocate","text":"allocate","phonetic":"/ˈæləkeɪt/","meaning":"v. 分配；拨出","keywords":["分配","拨出","划拨"],"example":"We need to allocate more time to practice."},
+  {"id":"clarify","text":"clarify","phonetic":"/ˈklærəfaɪ/","meaning":"v. 澄清；阐明","keywords":["澄清","阐明","说明"],"example":"Could you clarify what you meant by that?"},
+  {"id":"concise","text":"concise","phonetic":"/kənˈsaɪs/","meaning":"adj. 简洁的；简明的","keywords":["简洁","简明","精炼"],"example":"Keep your resume clear and concise."},
+  {"id":"consistent","text":"consistent","phonetic":"/kənˈsɪstənt/","meaning":"adj. 一致的；持续的","keywords":["一致","持续","稳定"],"example":"Consistent daily practice beats cramming."},
+  {"id":"crucial","text":"crucial","phonetic":"/ˈkruːʃl/","meaning":"adj. 至关重要的；关键的","keywords":["关键","重要","至关"],"example":"Sleep plays a crucial role in memory consolidation."},
+  {"id":"enhance","text":"enhance","phonetic":"/ɪnˈhæns/","meaning":"v. 增强；提升","keywords":["增强","提升","提高"],"example":"Good feedback loops enhance learning efficiency."},
+  {"id":"genuine","text":"genuine","phonetic":"/ˈdʒenjuɪn/","meaning":"adj. 真诚的；真正的","keywords":["真诚","真正","真实"],"example":"She showed genuine interest in the project."},
+  {"id":"momentum","text":"momentum","phonetic":"/məʊˈmentəm/","meaning":"n. 势头；动力","keywords":["势头","动力","动量"],"example":"Small wins help you build unstoppable momentum."},
+  {"id":"persuade","text":"persuade","phonetic":"/pəˈsweɪd/","meaning":"v. 说服；劝说","keywords":["说服","劝说"],"example":"Clear data can easily persuade skeptics."}
+]

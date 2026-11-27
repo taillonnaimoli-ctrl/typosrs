@@ -1,14 +1,14 @@
 [
-  {"id":"ambiguous","text":"ambiguous","phonetic":"/æmˈbɪɡjuəs/","meaning":"adj. 模棱两可的；含糊的","example":"Avoid ambiguous variable names in production code."},
-  {"id":"coherent","text":"coherent","phonetic":"/kəʊˈhɪərənt/","meaning":"adj. 连贯的；一致的","example":"Present a coherent architecture diagram during the review."},
-  {"id":"deteriorate","text":"deteriorate","phonetic":"/dɪˈtɪəriəreɪt/","meaning":"v. 恶化；退化","example":"Battery capacity will deteriorate after hundreds of charge cycles."},
-  {"id":"eloquent","text":"eloquent","phonetic":"/ˈeləkwənt/","meaning":"adj. 雄辩的；有说服力的","example":"She gave an eloquent defense of the system design."},
-  {"id":"feasible","text":"feasible","phonetic":"/ˈfiːzəbl/","meaning":"adj. 可行的；切实的","example":"Running real-time inference on an MCU is feasible with quantization."},
-  {"id":"hierarchy","text":"hierarchy","phonetic":"/ˈhaɪərɑːki/","meaning":"n. 层级；等级制度","example":"Memory hierarchy balances speed, capacity, and cost."},
-  {"id":"inevitable","text":"inevitable","phonetic":"/ɪnˈevɪtəbl/","meaning":"adj. 不可避免的","example":"Trade-offs are inevitable in embedded system engineering."},
-  {"id":"negligible","text":"negligible","phonetic":"/ˈneɡlɪdʒəbl/","meaning":"adj. 微不足道的；可忽略的","example":"The power draw in deep sleep mode is negligible."},
-  {"id":"paradigm","text":"paradigm","phonetic":"/ˈpærədaɪm/","meaning":"n. 范式；典范","example":"Bubble Tea follows the Elm architecture paradigm."},
-  {"id":"resilient","text":"resilient","phonetic":"/rɪˈzɪliənt/","meaning":"adj. 有弹性的；能快速恢复的","example":"Build resilient firmware with hardware watchdog timers."},
-  {"id":"scrutinize","text":"scrutinize","phonetic":"/ˈskruːtənaɪz/","meaning":"v. 仔细审查","example":"Always scrutinize pointer arithmetic before flashing."},
-  {"id":"ubiquitous","text":"ubiquitous","phonetic":"/juːˈbɪkwɪtəs/","meaning":"adj. 无处不在的","example":"ARM Cortex-M cores are ubiquitous in consumer electronics."}
+  {"id":"ambiguous","text":"ambiguous","phonetic":"/æmˈbɪɡjuəs/","meaning":"adj. 模棱两可的；含糊的","keywords":["模棱两可","含糊","模糊"],"example":"Avoid ambiguous wording in formal agreements."},
+  {"id":"coherent","text":"coherent","phonetic":"/kəʊˈhɪərənt/","meaning":"adj. 连贯的；条理清晰的","keywords":["连贯","清晰","一致"],"example":"Present a coherent argument in your essay."},
+  {"id":"deteriorate","text":"deteriorate","phonetic":"/dɪˈtɪəriəreɪt/","meaning":"v. 恶化；退化","keywords":["恶化","退化","变差"],"example":"Without maintenance, the road will deteriorate quickly."},
+  {"id":"eloquent","text":"eloquent","phonetic":"/ˈeləkwənt/","meaning":"adj. 雄辩的；有说服力的","keywords":["雄辩","说服力","口才"],"example":"She gave an eloquent speech at the ceremony."},
+  {"id":"feasible","text":"feasible","phonetic":"/ˈfiːzəbl/","meaning":"adj. 可行的；切实可行的","keywords":["可行","切实"],"example":"The plan is economically and technically feasible."},
+  {"id":"hierarchy","text":"hierarchy","phonetic":"/ˈhaɪərɑːki/","meaning":"n. 层级；等级制度","keywords":["层级","等级","层次"],"example":"Flat teams have less rigid hierarchy."},
+  {"id":"inevitable","text":"inevitable","phonetic":"/ɪnˈevɪtəbl/","meaning":"adj. 不可避免的；必然的","keywords":["不可避免","必然","难免"],"example":"Some mistakes are inevitable when learning something new."},
+  {"id":"negligible","text":"negligible","phonetic":"/ˈneɡlɪdʒəbl/","meaning":"adj. 微不足道的；可忽略的","keywords":["微不足道","忽略","极小"],"example":"The difference in cost is negligible."},
+  {"id":"paradigm","text":"paradigm","phonetic":"/ˈpærədaɪm/","meaning":"n. 范式；典范","keywords":["范式","典范","模式"],"example":"This discovery created a new paradigm in physics."},
+  {"id":"resilient","text":"resilient","phonetic":"/rɪˈzɪliənt/","meaning":"adj. 有韧性的；能快速恢复的","keywords":["韧性","恢复","弹性"],"example":"Resilient people bounce back from setbacks."},
+  {"id":"scrutinize","text":"scrutinize","phonetic":"/ˈskruːtənaɪz/","meaning":"v. 仔细审查；细看","keywords":["审查","细看","审视"],"example":"Reviewers will scrutinize every detail of the report."},
+  {"id":"ubiquitous","text":"ubiquitous","phonetic":"/juːˈbɪkwɪtəs/","meaning":"adj. 无处不在的；普遍存在的","keywords":["无处不在","普遍","到处"],"example":"Smartphones have become ubiquitous in daily life."}
 ]

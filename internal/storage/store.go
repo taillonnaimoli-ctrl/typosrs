@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"os"
+	"os/user"
 	"path/filepath"
 	"sort"
 	"time"
@@ -21,16 +22,45 @@ type DeckMeta struct {
 	File  string
 }
 
-// BuiltinDecks lists all embedded wordbooks.
+// BuiltinDecks lists all general-audience embedded wordbooks.
 var BuiltinDecks = []DeckMeta{
-	{ID: "stm32", Title: "STM32 / 嵌入式 Datasheet 高频词", File: "decks/stm32_datasheet.json"},
-	{ID: "cet6", Title: "CET-6 四六级核心词汇", File: "decks/cet6_core.json"},
+	{ID: "daily", Title: "日常高频核心词 (Daily Core)", File: "decks/daily_core.json"},
+	{ID: "cet6", Title: "大学四六级核心词 (CET-6)", File: "decks/cet6_core.json"},
+	{ID: "ielts", Title: "雅思 / 考研进阶词 (IELTS)", File: "decks/ielts_core.json"},
 }
 
-// ProgressData stores user FSRS card states and daily review counts.
+// RushRecord is one entry on the 3-minute speed challenge leaderboard.
+type RushRecord struct {
+	Player   string    `json:"player"`
+	Score    int       `json:"score"`
+	Accuracy float64   `json:"accuracy"`
+	Deck     string    `json:"deck"`
+	At       time.Time `json:"at"`
+}
+
+// MasteryRecord is one entry on the cumulative memorized words leaderboard.
+type MasteryRecord struct {
+	Player    string    `json:"player"`
+	Memorized int       `json:"memorized"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// LeaderboardProvider defines an extensible interface so a future cloud backend
+// (e.g. HTTP API / Supabase) can replace or sync with the local JSON store.
+type LeaderboardProvider interface {
+	AddRushScore(rec RushRecord)
+	TopRushScores(limit int) []RushRecord
+	UpdateMastery(player string, memorized int, now time.Time)
+	TopMastery(limit int) []MasteryRecord
+}
+
+// ProgressData stores user FSRS states, daily hits, and dual leaderboards.
 type ProgressData struct {
-	Cards     map[string]core.CardState `json:"cards"`
-	DailyHits map[string]int            `json:"daily_hits"` // "YYYY-MM-DD" -> count
+	Player        string                    `json:"player"`
+	Cards         map[string]core.CardState `json:"cards"`
+	DailyHits     map[string]int            `json:"daily_hits"`
+	RushBoard     []RushRecord              `json:"rush_board"`
+	MasteryBoard  []MasteryRecord           `json:"mastery_board"`
 }
 
 // Store handles loading decks and persisting progress to ~/.typosrs/progress.json.
@@ -50,9 +80,16 @@ func OpenStore() (*Store, error) {
 		return nil, err
 	}
 	path := filepath.Join(dir, "progress.json")
+
+	defaultPlayer := "Player"
+	if u, err := user.Current(); err == nil && u.Username != "" {
+		defaultPlayer = u.Username
+	}
+
 	s := &Store{
 		Path: path,
 		Data: ProgressData{
+			Player:    defaultPlayer,
 			Cards:     make(map[string]core.CardState),
 			DailyHits: make(map[string]int),
 		},
@@ -61,6 +98,9 @@ func OpenStore() (*Store, error) {
 	raw, err := os.ReadFile(path)
 	if err == nil {
 		_ = json.Unmarshal(raw, &s.Data)
+		if s.Data.Player == "" {
+			s.Data.Player = defaultPlayer
+		}
 		if s.Data.Cards == nil {
 			s.Data.Cards = make(map[string]core.CardState)
 		}
@@ -91,6 +131,25 @@ func LoadDeck(deckID string) ([]core.Word, DeckMeta, error) {
 	return words, meta, nil
 }
 
+// LoadAllWords loads every word across all built-in decks.
+func LoadAllWords() []core.Word {
+	seen := make(map[string]bool)
+	var all []core.Word
+	for _, d := range BuiltinDecks {
+		words, _, err := LoadDeck(d.ID)
+		if err != nil {
+			continue
+		}
+		for _, w := range words {
+			if !seen[w.ID] {
+				seen[w.ID] = true
+				all = append(all, w)
+			}
+		}
+	}
+	return all
+}
+
 // BuildQueue returns due cards first, followed by new cards, capped at limit.
 func (s *Store) BuildQueue(words []core.Word, now time.Time, limit int) []core.Word {
 	var due []core.Word
@@ -118,7 +177,37 @@ func (s *Store) BuildQueue(words []core.Word, now time.Time, limit int) []core.W
 	return queue
 }
 
-// RecordReview updates FSRS state and increments today's review count.
+// WeakWords returns words flagged as weak (lapses > 0 or high difficulty), sorted by risk.
+func (s *Store) WeakWords(allWords []core.Word) []core.Word {
+	var weak []core.Word
+	for _, w := range allWords {
+		if st, ok := s.Data.Cards[w.ID]; ok && st.IsWeak() {
+			weak = append(weak, w)
+		}
+	}
+	sort.Slice(weak, func(i, j int) bool {
+		si := s.Data.Cards[weak[i].ID]
+		sj := s.Data.Cards[weak[j].ID]
+		if si.Lapses != sj.Lapses {
+			return si.Lapses > sj.Lapses
+		}
+		return si.Difficulty > sj.Difficulty
+	})
+	return weak
+}
+
+// MemorizedCount counts how many unique words have been reviewed at least once.
+func (s *Store) MemorizedCount() int {
+	count := 0
+	for _, c := range s.Data.Cards {
+		if c.Reps > 0 {
+			count++
+		}
+	}
+	return count
+}
+
+// RecordReview updates FSRS state, increments today's review count, and syncs mastery board.
 func (s *Store) RecordReview(wordID string, rating core.Rating, now time.Time) {
 	prev, ok := s.Data.Cards[wordID]
 	if !ok {
@@ -127,9 +216,63 @@ func (s *Store) RecordReview(wordID string, rating core.Rating, now time.Time) {
 	s.Data.Cards[wordID] = core.Schedule(prev, rating, now)
 	dayKey := now.Format("2006-01-02")
 	s.Data.DailyHits[dayKey]++
+	s.UpdateMastery(s.Data.Player, s.MemorizedCount(), now)
 }
 
-// Save writes progress atomically to disk.
+// AddRushScore appends a 3-minute rush result and keeps the board sorted descending.
+func (s *Store) AddRushScore(rec RushRecord) {
+	s.Data.RushBoard = append(s.Data.RushBoard, rec)
+	sort.Slice(s.Data.RushBoard, func(i, j int) bool {
+		if s.Data.RushBoard[i].Score != s.Data.RushBoard[j].Score {
+			return s.Data.RushBoard[i].Score > s.Data.RushBoard[j].Score
+		}
+		return s.Data.RushBoard[i].Accuracy > s.Data.RushBoard[j].Accuracy
+	})
+	if len(s.Data.RushBoard) > 20 {
+		s.Data.RushBoard = s.Data.RushBoard[:20]
+	}
+}
+
+// TopRushScores returns top N 3-minute rush scores.
+func (s *Store) TopRushScores(limit int) []RushRecord {
+	if limit <= 0 || limit > len(s.Data.RushBoard) {
+		limit = len(s.Data.RushBoard)
+	}
+	return s.Data.RushBoard[:limit]
+}
+
+// UpdateMastery updates the cumulative memorized words leaderboard for a player.
+func (s *Store) UpdateMastery(player string, memorized int, now time.Time) {
+	updated := false
+	for i := range s.Data.MasteryBoard {
+		if s.Data.MasteryBoard[i].Player == player {
+			s.Data.MasteryBoard[i].Memorized = memorized
+			s.Data.MasteryBoard[i].UpdatedAt = now
+			updated = true
+			break
+		}
+	}
+	if !updated {
+		s.Data.MasteryBoard = append(s.Data.MasteryBoard, MasteryRecord{
+			Player:    player,
+			Memorized: memorized,
+			UpdatedAt: now,
+		})
+	}
+	sort.Slice(s.Data.MasteryBoard, func(i, j int) bool {
+		return s.Data.MasteryBoard[i].Memorized > s.Data.MasteryBoard[j].Memorized
+	})
+}
+
+// TopMastery returns top N cumulative mastery records.
+func (s *Store) TopMastery(limit int) []MasteryRecord {
+	if limit <= 0 || limit > len(s.Data.MasteryBoard) {
+		limit = len(s.Data.MasteryBoard)
+	}
+	return s.Data.MasteryBoard[:limit]
+}
+
+// Save writes progress to disk.
 func (s *Store) Save() error {
 	raw, err := json.MarshalIndent(s.Data, "", "  ")
 	if err != nil {

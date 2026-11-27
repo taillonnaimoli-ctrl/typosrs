@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"strings"
 	"time"
 )
 
@@ -30,8 +31,35 @@ func (r Rating) String() string {
 	}
 }
 
+// Word represents a single vocabulary entry.
+type Word struct {
+	ID       string   `json:"id"`
+	Text     string   `json:"text"`
+	Phonetic string   `json:"phonetic"`
+	Meaning  string   `json:"meaning"`
+	Keywords []string `json:"keywords,omitempty"` // Chinese keywords accepted in recall-meaning test
+	Example  string   `json:"example"`
+}
+
+// MatchMeaning checks whether user's Chinese input matches any accepted keyword or meaning substring.
+func (w Word) MatchMeaning(input string) bool {
+	trimmed := strings.TrimSpace(input)
+	if len([]rune(trimmed)) < 1 {
+		return false
+	}
+	for _, kw := range w.Keywords {
+		if kw != "" && (strings.Contains(trimmed, kw) || strings.Contains(kw, trimmed)) && len([]rune(trimmed)) >= 2 {
+			return true
+		}
+	}
+	// Fallback: accept 2+ rune Chinese substring of Meaning
+	if len([]rune(trimmed)) >= 2 && strings.Contains(w.Meaning, trimmed) {
+		return true
+	}
+	return false
+}
+
 // CardState holds FSRS memory parameters for a single vocabulary card.
-// Think of this as a C struct storing the scheduling state of one word.
 type CardState struct {
 	WordID     string    `json:"word_id"`
 	Stability  float64   `json:"stability"`  // Days until retrievability drops to 90%
@@ -40,6 +68,30 @@ type CardState struct {
 	LastReview time.Time `json:"last_review"`
 	Reps       int       `json:"reps"`
 	Lapses     int       `json:"lapses"`
+}
+
+// IsWeak reports whether a card belongs in the "错词急救本" (weak words hub).
+func (c CardState) IsWeak() bool {
+	return c.Lapses > 0 || (c.Reps > 0 && c.Difficulty >= 6.5)
+}
+
+// Forecast7Days predicts how many reviewed cards become due on each of the next 7 days.
+// Index 0 = today (including overdue), 1 = tomorrow, ..., 6 = +6 days.
+func Forecast7Days(cards map[string]CardState, now time.Time) [7]int {
+	var buckets [7]int
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	for _, c := range cards {
+		if c.Reps == 0 {
+			continue
+		}
+		dayDiff := int(math.Floor(c.Due.Sub(todayStart).Hours() / 24.0))
+		if dayDiff <= 0 {
+			buckets[0]++
+		} else if dayDiff < 7 {
+			buckets[dayDiff]++
+		}
+	}
+	return buckets
 }
 
 // Default FSRS-4.5 parameters (17 weights) and target retention.
@@ -54,14 +106,13 @@ const (
 	fsrsDecay        = -0.5
 )
 
-// Schedule updates a CardState given a review Rating at time now, returning the next state.
+// Schedule updates a CardState given a review Rating at time now.
 func Schedule(prev CardState, rating Rating, now time.Time) CardState {
 	next := prev
 	next.LastReview = now
 	next.Reps++
 
 	if prev.Reps == 0 {
-		// First time seeing this card
 		next.Stability = initStability(rating)
 		next.Difficulty = initDifficulty(rating)
 		if rating == Again {
@@ -91,7 +142,7 @@ func Schedule(prev CardState, rating Rating, now time.Time) CardState {
 	return next
 }
 
-// AutoGrade converts typing performance (mistakes, elapsed time, word length) into an FSRS Rating.
+// AutoGrade converts typing performance into an FSRS Rating.
 func AutoGrade(mistakes int, elapsed time.Duration, wordLen int) Rating {
 	if wordLen <= 0 {
 		wordLen = 1
@@ -99,7 +150,6 @@ func AutoGrade(mistakes int, elapsed time.Duration, wordLen int) Rating {
 	if mistakes >= 3 {
 		return Again
 	}
-	// Expected fluent typing time: ~250ms per char + 1.2s recognition buffer
 	fluentBudget := time.Duration(wordLen)*250*time.Millisecond + 1200*time.Millisecond
 	if mistakes == 0 && elapsed <= fluentBudget {
 		return Easy
@@ -128,7 +178,6 @@ func initDifficulty(r Rating) float64 {
 
 func nextDifficulty(d float64, r Rating) float64 {
 	nextD := d - defaultWeights[6]*float64(r-3)
-	// Mean reversion toward initial difficulty for Good (3)
 	reverted := defaultWeights[7]*initDifficulty(Easy) + (1.0-defaultWeights[7])*nextD
 	return clamp(reverted, 1.0, 10.0)
 }

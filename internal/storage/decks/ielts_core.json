@@ -1,0 +1,12 @@
+[
+  {"id":"alleviate","text":"alleviate","phonetic":"/əˈliːvieɪt/","meaning":"v. 缓解；减轻","keywords":["缓解","减轻","缓和"],"example":"New policies aim to alleviate traffic congestion."},
+  {"id":"catalyst","text":"catalyst","phonetic":"/ˈkætəlɪst/","meaning":"n. 催化剂；促进因素","keywords":["催化","促进","契机"],"example":"The competition acted as a catalyst for innovation."},
+  {"id":"disseminate","text":"disseminate","phonetic":"/dɪˈsemɪneɪt/","meaning":"v. 传播；散布","keywords":["传播","散布","普及"],"example":"Open-source communities disseminate knowledge rapidly."},
+  {"id":"ephemeral","text":"ephemeral","phonetic":"/ɪˈfemərəl/","meaning":"adj. 短暂的；转瞬即逝的","keywords":["短暂","转瞬","瞬息"],"example":"Viral trends on social media are often ephemeral."},
+  {"id":"fluctuate","text":"fluctuate","phonetic":"/ˈflʌktʃueɪt/","meaning":"v. 波动；起伏","keywords":["波动","起伏","变动"],"example":"Temperatures fluctuate dramatically in the desert."},
+  {"id":"mitigate","text":"mitigate","phonetic":"/ˈmɪtɪɡeɪt/","meaning":"v. 缓和；减轻风险","keywords":["缓和","减轻","缓解"],"example":"Early testing helps mitigate potential risks."},
+  {"id":"nuance","text":"nuance","phonetic":"/ˈnjuːɑːns/","meaning":"n. 细微差别","keywords":["细微","差别","微妙"],"example":"She captured every nuance of the conversation."},
+  {"id":"pragmatic","text":"pragmatic","phonetic":"/præɡˈmætɪk/","meaning":"adj. 务实的；实用主义的","keywords":["务实","实用","实际"],"example":"Let's take a pragmatic approach to shipping v0.2."},
+  {"id":"profound","text":"profound","phonetic":"/prəˈfaʊnd/","meaning":"adj. 深刻的；深远的","keywords":["深刻","深远","深厚"],"example":"Reading widely has a profound impact on thinking."},
+  {"id":"skeptical","text":"skeptical","phonetic":"/ˈskeptɪkl/","meaning":"adj. 怀疑的；持保留态度的","keywords":["怀疑","质疑","保留"],"example":"Scientists remain skeptical until results are replicated."}
+]
