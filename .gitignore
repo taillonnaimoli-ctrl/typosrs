@@ -1,0 +1,17 @@
+# Binaries
+typosrs
+/bin/
+/dist/
+
+# Go test/build artifacts
+*.test
+*.out
+coverage.txt
+
+# Local user data
+.typosrs/
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/

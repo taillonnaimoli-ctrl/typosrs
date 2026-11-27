@@ -1,0 +1,14 @@
+[
+  {"id":"ambiguous","text":"ambiguous","phonetic":"/æmˈbɪɡjuəs/","meaning":"adj. 模棱两可的；含糊的","example":"Avoid ambiguous variable names in production code."},
+  {"id":"coherent","text":"coherent","phonetic":"/kəʊˈhɪərənt/","meaning":"adj. 连贯的；一致的","example":"Present a coherent architecture diagram during the review."},
+  {"id":"deteriorate","text":"deteriorate","phonetic":"/dɪˈtɪəriəreɪt/","meaning":"v. 恶化；退化","example":"Battery capacity will deteriorate after hundreds of charge cycles."},
+  {"id":"eloquent","text":"eloquent","phonetic":"/ˈeləkwənt/","meaning":"adj. 雄辩的；有说服力的","example":"She gave an eloquent defense of the system design."},
+  {"id":"feasible","text":"feasible","phonetic":"/ˈfiːzəbl/","meaning":"adj. 可行的；切实的","example":"Running real-time inference on an MCU is feasible with quantization."},
+  {"id":"hierarchy","text":"hierarchy","phonetic":"/ˈhaɪərɑːki/","meaning":"n. 层级；等级制度","example":"Memory hierarchy balances speed, capacity, and cost."},
+  {"id":"inevitable","text":"inevitable","phonetic":"/ɪnˈevɪtəbl/","meaning":"adj. 不可避免的","example":"Trade-offs are inevitable in embedded system engineering."},
+  {"id":"negligible","text":"negligible","phonetic":"/ˈneɡlɪdʒəbl/","meaning":"adj. 微不足道的；可忽略的","example":"The power draw in deep sleep mode is negligible."},
+  {"id":"paradigm","text":"paradigm","phonetic":"/ˈpærədaɪm/","meaning":"n. 范式；典范","example":"Bubble Tea follows the Elm architecture paradigm."},
+  {"id":"resilient","text":"resilient","phonetic":"/rɪˈzɪliənt/","meaning":"adj. 有弹性的；能快速恢复的","example":"Build resilient firmware with hardware watchdog timers."},
+  {"id":"scrutinize","text":"scrutinize","phonetic":"/ˈskruːtənaɪz/","meaning":"v. 仔细审查","example":"Always scrutinize pointer arithmetic before flashing."},
+  {"id":"ubiquitous","text":"ubiquitous","phonetic":"/juːˈbɪkwɪtəs/","meaning":"adj. 无处不在的","example":"ARM Cortex-M cores are ubiquitous in consumer electronics."}
+]

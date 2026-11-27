@@ -1,0 +1,17 @@
+[
+  {"id":"oscillator","text":"oscillator","phonetic":"/ˈɒsɪleɪtər/","meaning":"n. 振荡器；晶振","example":"Configure the external high-speed crystal oscillator (HSE)."},
+  {"id":"interrupt","text":"interrupt","phonetic":"/ˌɪntəˈrʌpt/","meaning":"n./v. 中断；打断","example":"The NVIC handles external interrupt requests with configurable priority."},
+  {"id":"peripheral","text":"peripheral","phonetic":"/pəˈrɪfərəl/","meaning":"n./adj. 外设；外围的","example":"Enable the peripheral clock before writing to GPIO registers."},
+  {"id":"volatile","text":"volatile","phonetic":"/ˈvɒlətaɪl/","meaning":"adj. 易失的；防编译器优化的","example":"Declare hardware register pointers as volatile in embedded C."},
+  {"id":"prescaler","text":"prescaler","phonetic":"/ˌpriːˈskeɪlər/","meaning":"n. 预分频器","example":"Set the timer prescaler to divide the 72 MHz system clock."},
+  {"id":"synchronous","text":"synchronous","phonetic":"/ˈsɪŋkrənəs/","meaning":"adj. 同步的","example":"SPI is a synchronous serial communication protocol."},
+  {"id":"multiplexer","text":"multiplexer","phonetic":"/ˈmʌltɪpleksər/","meaning":"n. 多路复用器","example":"The pin multiplexer routes alternate functions to GPIO ports."},
+  {"id":"threshold","text":"threshold","phonetic":"/ˈθreʃhəʊld/","meaning":"n. 阈值；门限","example":"Trigger the ADC watchdog when voltage exceeds the upper threshold."},
+  {"id":"impedance","text":"impedance","phonetic":"/ɪmˈpiːdəns/","meaning":"n. 阻抗","example":"Configure unused GPIO pins to analog mode or high impedance."},
+  {"id":"calibration","text":"calibration","phonetic":"/ˌkælɪˈbreɪʃn/","meaning":"n. 校准；标定","example":"Perform self-calibration after powering up the ADC module."},
+  {"id":"latency","text":"latency","phonetic":"/ˈleɪtənsi/","meaning":"n. 延迟；潜伏期","example":"DMA transfers reduce CPU interrupt latency significantly."},
+  {"id":"register","text":"register","phonetic":"/ˈredʒɪstər/","meaning":"n. 寄存器","example":"Read the status register to check whether the TX buffer is empty."},
+  {"id":"firmware","text":"firmware","phonetic":"/ˈfɜːrmwer/","meaning":"n. 固件","example":"Flash the compiled firmware binary over SWD using ST-Link."},
+  {"id":"pulse","text":"pulse","phonetic":"/pʌls/","meaning":"n. 脉冲","example":"Generate a 50 Hz PWM pulse to drive the servo motor."},
+  {"id":"overflow","text":"overflow","phonetic":"/ˌəʊvərˈfləʊ/","meaning":"n./v. 溢出；上溢","example":"Handle the timer overflow flag inside the update ISR."}
+]
