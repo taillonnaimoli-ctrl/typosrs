@@ -124,16 +124,28 @@
         <div class="surface-card study-card" id="studyCard"></div>
       </section>
 
-      <!-- VIEW 2: Weak Words Hub -->
+      <!-- VIEW 2: Weak Words Hub (Dual Column: Red Lapsed + Yellow Near-Synonym) -->
       <section id="view-weak" class="view">
         <header class="view-header">
           <div>
             <h2>错词急救本</h2>
-            <p class="view-sub">自动筛选遗忘过或 FSRS 难度较高的薄弱词，支持一键穿插回炉</p>
+            <p class="view-sub">严格区分「遗忘/拼错」与「近义词偏差·需精准把握」，支持分别专攻</p>
           </div>
-          <button class="btn primary" id="startWeakBtn">专攻薄弱词</button>
+          <div class="btn-row" style="margin-top:0">
+            <button class="btn secondary" id="startImpreciseBtn">专攻近义模糊词</button>
+            <button class="btn primary" id="startWeakBtn">专攻遗忘急救词</button>
+          </div>
         </header>
-        <div class="surface-card" id="weakList"></div>
+        <div class="weak-hub-grid">
+          <div class="surface-card weak-col-card">
+            <h3 class="col-title red-title"><span class="status-dot red"></span> 拼写 / 遗忘急救</h3>
+            <div id="weakList"></div>
+          </div>
+          <div class="surface-card weak-col-card">
+            <h3 class="col-title amber-title"><span class="status-dot amber"></span> 词义相近 · 需精准把握</h3>
+            <div id="impreciseList"></div>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 3: Match Mini-Game -->

@@ -196,6 +196,30 @@ func (s *Store) WeakWords(allWords []core.Word) []core.Word {
 	return weak
 }
 
+// ImpreciseWords returns words where the user gave near-synonym answers (Yellow), sorted by count.
+func (s *Store) ImpreciseWords(allWords []core.Word) []core.Word {
+	var list []core.Word
+	for _, w := range allWords {
+		if st, ok := s.Data.Cards[w.ID]; ok && st.IsImprecise() {
+			list = append(list, w)
+		}
+	}
+	sort.Slice(list, func(i, j int) bool {
+		return s.Data.Cards[list[i].ID].ImpreciseCount > s.Data.Cards[list[j].ID].ImpreciseCount
+	})
+	return list
+}
+
+// RecordImprecise increments the imprecise-meaning counter for a word (Yellow grading).
+func (s *Store) RecordImprecise(wordID string) {
+	prev, ok := s.Data.Cards[wordID]
+	if !ok {
+		prev = core.CardState{WordID: wordID}
+	}
+	prev.ImpreciseCount++
+	s.Data.Cards[wordID] = prev
+}
+
 // MemorizedCount counts how many unique words have been reviewed at least once.
 func (s *Store) MemorizedCount() int {
 	count := 0

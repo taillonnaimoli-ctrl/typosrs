@@ -60,15 +60,16 @@ const SFX = {
 };
 
 let islandTimer = null;
-function showFaceIdIsland(label = "记忆已强化") {
+function showFaceIdIsland(label = "记忆已强化", tone = "green") {
   const el = document.getElementById("faceIdIsland");
+  el.classList.toggle("amber", tone === "amber");
   document.getElementById("faceIdLabel").textContent = label;
   const svg = el.querySelector("svg");
   svg.replaceWith(svg.cloneNode(true));
   el.classList.remove("hidden");
   SFX.faceIdSuccess();
   clearTimeout(islandTimer);
-  islandTimer = setTimeout(() => el.classList.add("hidden"), 1200);
+  islandTimer = setTimeout(() => el.classList.add("hidden"), 1300);
 }
 
 function speakWord(word) {
@@ -129,7 +130,8 @@ async function refreshBootstrap() {
       sel.appendChild(opt);
     });
   }
-  document.getElementById("weakBadge").textContent = state.bootstrap.weak_words.length;
+  const weakTotal = (state.bootstrap.weak_words?.length || 0) + (state.bootstrap.imprecise_words?.length || 0);
+  document.getElementById("weakBadge").textContent = weakTotal;
   renderWeakList();
   renderLeaderboards();
   renderDashboard();
@@ -247,10 +249,12 @@ function renderStudy() {
   // If in post-answer Reference Reveal (对照显词), show original word + original meaning cleanly
   if (st.reveal) {
     const rv = st.reveal;
+    const toneCls = rv.grade === "near" ? "near" : (rv.ok ? "ok" : "err");
+    const titleColor = rv.grade === "near" ? "var(--amber)" : (rv.ok ? "var(--green)" : "var(--red)");
     card.innerHTML = `
       ${metaHtml}
-      <div class="reveal-box ${rv.ok ? "ok" : "err"}">
-        <div class="reveal-sub" style="color:${rv.ok ? "var(--green)" : "var(--red)"};font-weight:600">${rv.title}</div>
+      <div class="reveal-box ${toneCls}">
+        <div class="reveal-sub" style="color:${titleColor};font-weight:600">${rv.title}</div>
         <div class="reveal-word">${rv.word}</div>
         <div class="reveal-meaning">${rv.meaning}</div>
         <div class="reveal-sub">"${rv.example}"</div>
@@ -258,10 +262,27 @@ function renderStudy() {
       </div>
       <div class="btn-row">
         <button class="btn primary" id="continueAfterRevealBtn">继续下一词 (Enter)</button>
+        ${rv.canMarkNear ? `<button class="btn secondary" id="markNearBtn" style="color:var(--amber)">其实是近义词（标黄归档）</button>` : ""}
         <button class="btn secondary" onclick="speakWord('${rv.word}')">重播发音</button>
       </div>
     `;
     document.getElementById("continueAfterRevealBtn").onclick = continueAfterReveal;
+    const markBtn = document.getElementById("markNearBtn");
+    if (markBtn) {
+      markBtn.onclick = async () => {
+        await fetch("/api/imprecise", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ word_id: rv.wordId })
+        });
+        rv.grade = "near";
+        rv.canMarkNear = false;
+        rv.title = "已标记为近义词（黄色）· 归入「词义相近·需精准把握」栏";
+        showFaceIdIsland(`已标黄 · ${rv.word}`, "amber");
+        refreshBootstrap();
+        renderStudy();
+      };
+    }
     return;
   }
 
@@ -395,20 +416,49 @@ function nextLearn() {
   if (st.batch[st.idx]) speakWord(st.batch[st.idx].text);
 }
 
-function submitMeaning(val) {
+async function submitMeaning(val) {
   const st = state.study;
   const w = st.batch[st.idx];
-  if (matchChineseMeaning(w, val)) {
+  let grade = "wrong";
+  try {
+    const res = await fetch("/api/evaluate-meaning", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ word_id: w.id, input: val })
+    });
+    const data = await res.json();
+    grade = data.grade || "wrong";
+  } catch {
+    grade = matchChineseMeaning(w, val) ? "exact" : "wrong";
+  }
+
+  if (grade === "exact") {
     st.combo++;
-    showFaceIdIsland(`释义正确 · ${w.text}`);
+    showFaceIdIsland(`释义精准 · ${w.text}`, "green");
     st.reveal = {
       ok: true,
-      title: `回答正确（你的输入：${val.trim()}）`,
+      grade: "exact",
+      wordId: w.id,
+      title: `精准匹配（你的输入：${val.trim()}）`,
       word: w.text,
       meaning: w.meaning,
       example: w.example,
       sub: "已解除抹词，对照完整释义后按 Enter 继续"
     };
+  } else if (grade === "near") {
+    st.combo++;
+    showFaceIdIsland(`词义相近 · 需精准把握`, "amber");
+    st.reveal = {
+      ok: true,
+      grade: "near",
+      wordId: w.id,
+      title: `词义相近 · 需精准把握（你的输入：${val.trim()}）`,
+      word: w.text,
+      meaning: w.meaning,
+      example: w.example,
+      sub: "已自动记入错词本「🟡 词义相近·需精准把握」专栏，请对照标准词义细化理解"
+    };
+    refreshBootstrap();
   } else {
     SFX.errorThud();
     st.recallMistakes[w.id] = (st.recallMistakes[w.id] || 0) + 1;
@@ -416,11 +466,14 @@ function submitMeaning(val) {
     scheduleInterleavedRequeue(w);
     st.reveal = {
       ok: false,
+      grade: "wrong",
+      wordId: w.id,
+      canMarkNear: Boolean(val && val.trim().length > 0),
       title: `未匹配（你的输入：${val.trim() || "空"}）· 已安排穿插回炉`,
       word: w.text,
       meaning: w.meaning,
       example: w.example,
-      sub: "看清原词与释义后按 Enter 继续，稍后会再次抽考"
+      sub: "如果是合理近义词，可点下方「标黄归档」；否则按 Enter 继续稍后回炉抽考"
     };
   }
   renderStudy();
@@ -487,27 +540,46 @@ async function finishSpellWord(skipped) {
   renderStudy();
 }
 
-// ================= VIEW 2: WEAK WORDS =================
+// ================= VIEW 2: WEAK WORDS (DUAL COLUMN) =================
 function renderWeakList() {
   const container = document.getElementById("weakList");
   const list = state.bootstrap?.weak_words || [];
-  if (!list.length) {
-    container.innerHTML = `<div style="text-align:center;padding:34px;color:var(--green);font-weight:600">目前没有需要急救的薄弱词。</div>`;
-    return;
-  }
-  container.innerHTML = list.map(item => `
-    <div class="weak-row">
-      <div>
-        <strong style="font-size:16px;color:var(--red)">${item.word.text}</strong>
-        <span style="color:var(--text-secondary);margin-left:10px;font-size:14px">${item.word.meaning}</span>
-      </div>
-      <div style="font-size:12px;color:var(--text-secondary)">遗忘 ${item.lapses} 次 · 难度 ${item.difficulty.toFixed(1)} · 留存 ${item.word.retention}%</div>
-    </div>
-  `).join("");
+  container.innerHTML = list.length
+    ? list.map(item => `
+        <div class="weak-row">
+          <div>
+            <strong style="font-size:15.5px;color:var(--red)">${item.word.text}</strong>
+            <span style="color:var(--text-secondary);margin-left:8px;font-size:13.5px">${item.word.meaning}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary)">遗忘 ${item.lapses} 次 · 留存 ${item.word.retention}%</div>
+        </div>
+      `).join("")
+    : `<div style="text-align:center;padding:28px;color:var(--green);font-size:13.5px;font-weight:600">目前没有需要急救的遗忘词</div>`;
+
+  const impEl = document.getElementById("impreciseList");
+  const impList = state.bootstrap?.imprecise_words || [];
+  impEl.innerHTML = impList.length
+    ? impList.map(item => `
+        <div class="weak-row">
+          <div>
+            <strong style="font-size:15.5px;color:var(--amber)">${item.word.text}</strong>
+            <span style="color:var(--text-secondary);margin-left:8px;font-size:13.5px">${item.word.meaning}</span>
+          </div>
+          <div style="font-size:12px;color:var(--amber)">近义偏差 ${item.imprecise_count} 次</div>
+        </div>
+      `).join("")
+    : `<div style="text-align:center;padding:28px;color:var(--text-secondary);font-size:13.5px">暂无词义偏差记录（写汉意触发近义词时会自动归入此栏）</div>`;
 }
 
 document.getElementById("startWeakBtn").onclick = () => {
   const list = (state.bootstrap?.weak_words || []).map(x => x.word);
+  if (!list.length) return;
+  switchView("study");
+  startStudyBatch(list);
+};
+
+document.getElementById("startImpreciseBtn").onclick = () => {
+  const list = (state.bootstrap?.imprecise_words || []).map(x => x.word);
   if (!list.length) return;
   switchView("study");
   startStudyBatch(list);

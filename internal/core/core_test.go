@@ -45,19 +45,20 @@ func TestScheduleAndForecast(t *testing.T) {
 
 func TestMatchMeaning(t *testing.T) {
 	w := Word{
-		ID:       "ambiguous",
-		Text:     "ambiguous",
-		Meaning:  "adj. 模棱两可的；含糊的",
-		Keywords: []string{"模棱两可", "含糊"},
+		ID:       "abundant",
+		Text:     "abundant",
+		Meaning:  "adj. 丰富的；充裕的",
+		Keywords: []string{"丰富", "充裕"},
+		Synonyms: []string{"充足", "丰盛"},
 	}
-	if !w.MatchMeaning("模棱两可") {
-		t.Fatalf("expected exact keyword match")
+	if got := w.EvaluateMeaning("充裕"); got != MeaningExact {
+		t.Fatalf("expected MeaningExact for 充裕, got %v", got)
 	}
-	if !w.MatchMeaning("意思是含糊不清") {
-		t.Fatalf("expected substring keyword match")
+	if got := w.EvaluateMeaning("充足的"); got != MeaningNear {
+		t.Fatalf("expected MeaningNear (Yellow) for synonym 充足的, got %v", got)
 	}
-	if w.MatchMeaning("苹果") {
-		t.Fatalf("expected unrelated word not to match")
+	if got := w.EvaluateMeaning("苹果"); got != MeaningWrong {
+		t.Fatalf("expected MeaningWrong for 苹果, got %v", got)
 	}
 }
 

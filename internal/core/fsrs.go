@@ -37,42 +37,92 @@ type Word struct {
 	Text     string   `json:"text"`
 	Phonetic string   `json:"phonetic"`
 	Meaning  string   `json:"meaning"`
-	Keywords []string `json:"keywords,omitempty"` // Chinese keywords accepted in recall-meaning test
+	Keywords []string `json:"keywords,omitempty"` // Core Chinese keywords (Green = Exact)
+	Synonyms []string `json:"synonyms,omitempty"` // Close synonyms (Yellow = Near / needs precision)
 	Example  string   `json:"example"`
 }
 
-// MatchMeaning checks whether user's Chinese input matches any accepted keyword or meaning substring.
-func (w Word) MatchMeaning(input string) bool {
-	trimmed := strings.TrimSpace(input)
-	if len([]rune(trimmed)) < 1 {
-		return false
+// MeaningGrade represents the 3-tier Chinese meaning recall evaluation.
+type MeaningGrade int
+
+const (
+	MeaningWrong MeaningGrade = 0 // Red: incorrect
+	MeaningNear  MeaningGrade = 1 // Yellow: synonym / close meaning, needs more precision
+	MeaningExact MeaningGrade = 2 // Green: exact core meaning
+)
+
+func (g MeaningGrade) String() string {
+	switch g {
+	case MeaningExact:
+		return "exact"
+	case MeaningNear:
+		return "near"
+	default:
+		return "wrong"
 	}
+}
+
+// EvaluateMeaning grades Chinese meaning input into Exact (Green), Near (Yellow), or Wrong (Red).
+func (w Word) EvaluateMeaning(input string) MeaningGrade {
+	trimmed := strings.TrimSpace(input)
+	runes := []rune(trimmed)
+	if len(runes) < 2 {
+		return MeaningWrong
+	}
+	// 1. Exact core keywords or substring of official Meaning -> Green
 	for _, kw := range w.Keywords {
-		if kw != "" && (strings.Contains(trimmed, kw) || strings.Contains(kw, trimmed)) && len([]rune(trimmed)) >= 2 {
-			return true
+		if kw != "" && (strings.Contains(trimmed, kw) || strings.Contains(kw, trimmed)) {
+			return MeaningExact
 		}
 	}
-	// Fallback: accept 2+ rune Chinese substring of Meaning
-	if len([]rune(trimmed)) >= 2 && strings.Contains(w.Meaning, trimmed) {
-		return true
+	if strings.Contains(w.Meaning, trimmed) {
+		return MeaningExact
 	}
-	return false
+	// 2. Explicit synonym list -> Yellow (Near)
+	for _, syn := range w.Synonyms {
+		if syn != "" && (strings.Contains(trimmed, syn) || strings.Contains(syn, trimmed)) {
+			return MeaningNear
+		}
+	}
+	// 3. Shared key Chinese character with a core keyword (e.g. "充足" vs "充裕") -> Yellow (Near)
+	for _, kw := range w.Keywords {
+		for _, kr := range []rune(kw) {
+			if kr == '的' || kr == '地' || kr == '得' || kr == '不' || kr == '可' || kr == '有' {
+				continue
+			}
+			if strings.ContainsRune(trimmed, kr) {
+				return MeaningNear
+			}
+		}
+	}
+	return MeaningWrong
+}
+
+// MatchMeaning checks whether user's Chinese input is at least an exact match.
+func (w Word) MatchMeaning(input string) bool {
+	return w.EvaluateMeaning(input) == MeaningExact
 }
 
 // CardState holds FSRS memory parameters for a single vocabulary card.
 type CardState struct {
-	WordID     string    `json:"word_id"`
-	Stability  float64   `json:"stability"`  // Days until retrievability drops to 90%
-	Difficulty float64   `json:"difficulty"` // [1.0, 10.0]
-	Due        time.Time `json:"due"`
-	LastReview time.Time `json:"last_review"`
-	Reps       int       `json:"reps"`
-	Lapses     int       `json:"lapses"`
+	WordID         string    `json:"word_id"`
+	Stability      float64   `json:"stability"`  // Days until retrievability drops to 90%
+	Difficulty     float64   `json:"difficulty"` // [1.0, 10.0]
+	Due            time.Time `json:"due"`
+	LastReview     time.Time `json:"last_review"`
+	Reps           int       `json:"reps"`
+	Lapses         int       `json:"lapses"`
+	ImpreciseCount int       `json:"imprecise_count"` // Times graded Yellow (synonym/needs precision)
 }
 
 // IsWeak reports whether a card belongs in the "错词急救本" (weak words hub).
 func (c CardState) IsWeak() bool {
 	return c.Lapses > 0 || (c.Reps > 0 && c.Difficulty >= 6.5)
+}
+
+// IsImprecise reports whether the user gave near-synonym answers and needs sharper nuance.
+func (c CardState) IsImprecise() bool {
+	return c.ImpreciseCount > 0
 }
 
 // Retrievability computes the live FSRS memory retention probability in [0, 1] at time now.

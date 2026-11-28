@@ -36,6 +36,8 @@ func (s *Server) Start(addr string, openBrowser bool) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/bootstrap", s.handleBootstrap)
 	mux.HandleFunc("/api/deck", s.handleDeck)
+	mux.HandleFunc("/api/evaluate-meaning", s.handleEvaluateMeaning)
+	mux.HandleFunc("/api/imprecise", s.handleImprecise)
 	mux.HandleFunc("/api/review", s.handleReview)
 	mux.HandleFunc("/api/rush", s.handleRush)
 	mux.HandleFunc("/api/speak", s.handleSpeak)
@@ -155,17 +157,84 @@ func (s *Server) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		heatmap = append(heatmap, heatCell{Date: day, Count: s.store.Data.DailyHits[day]})
 	}
 
+	type impreciseItem struct {
+		Word           enrichedWord `json:"word"`
+		ImpreciseCount int          `json:"imprecise_count"`
+	}
+	imprecise := s.store.ImpreciseWords(allWords)
+	impreciseList := make([]impreciseItem, 0, len(imprecise))
+	for _, ew := range s.enrichWords(imprecise, now) {
+		st := s.store.Data.Cards[ew.ID]
+		impreciseList = append(impreciseList, impreciseItem{
+			Word:           ew,
+			ImpreciseCount: st.ImpreciseCount,
+		})
+	}
+
 	writeJSON(w, map[string]any{
-		"player":        s.store.Data.Player,
-		"decks":         decks,
-		"memorized":     s.store.MemorizedCount(),
-		"weak_words":    weakList,
-		"decay_words":   decayList,
-		"forecast_7d":   fc,
-		"heatmap_14d":   heatmap,
-		"rush_board":    s.store.TopRushScores(10),
-		"mastery_board": s.store.TopMastery(10),
+		"player":          s.store.Data.Player,
+		"decks":           decks,
+		"memorized":       s.store.MemorizedCount(),
+		"weak_words":      weakList,
+		"imprecise_words": impreciseList,
+		"decay_words":     decayList,
+		"forecast_7d":     fc,
+		"heatmap_14d":     heatmap,
+		"rush_board":      s.store.TopRushScores(10),
+		"mastery_board":   s.store.TopMastery(10),
 	})
+}
+
+func (s *Server) handleEvaluateMeaning(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		WordID string `json:"word_id"`
+		Input  string `json:"input"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	var target *core.Word
+	for _, wd := range storage.LoadAllWords() {
+		if wd.ID == req.WordID {
+			copyWd := wd
+			target = &copyWd
+			break
+		}
+	}
+	if target == nil {
+		http.Error(w, "word not found", http.StatusNotFound)
+		return
+	}
+	grade := target.EvaluateMeaning(req.Input)
+	if grade == core.MeaningNear {
+		s.store.RecordImprecise(target.ID)
+		_ = s.store.Save()
+	}
+	writeJSON(w, map[string]any{
+		"grade": grade.String(), // "exact" | "near" | "wrong"
+	})
+}
+
+func (s *Server) handleImprecise(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		WordID string `json:"word_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	s.store.RecordImprecise(req.WordID)
+	_ = s.store.Save()
+	writeJSON(w, map[string]string{"status": "ok"})
 }
 
 func (s *Server) handleDeck(w http.ResponseWriter, r *http.Request) {
