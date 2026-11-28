@@ -1,9 +1,7 @@
-// Web Audio API Synthesizer (Zero external audio files!)
+// Web Audio API Tactile Synthesizer (Zero external audio files)
 const SFX = {
   ctx: null,
-  enabled() {
-    return document.getElementById("sfxToggle")?.checked ?? true;
-  },
+  enabled() { return document.getElementById("sfxToggle")?.checked ?? true; },
   ensureCtx() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -11,7 +9,6 @@ const SFX = {
     }
     if (this.ctx.state === "suspended") this.ctx.resume();
   },
-  // Crisp mechanical keystroke click
   keyClick() {
     if (!this.enabled()) return;
     this.ensureCtx();
@@ -19,15 +16,14 @@ const SFX = {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.035);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.frequency.setValueAtTime(540, now);
+    osc.frequency.exponentialRampToValueAtTime(165, now + 0.032);
+    gain.gain.setValueAtTime(0.13, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
     osc.connect(gain).connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.045);
+    osc.stop(now + 0.042);
   },
-  // Soft tactile thud on wrong key
   errorThud() {
     if (!this.enabled()) return;
     this.ensureCtx();
@@ -35,15 +31,14 @@ const SFX = {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(65, now + 0.11);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(62, now + 0.1);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
     osc.connect(gain).connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.13);
+    osc.stop(now + 0.12);
   },
-  // Apple Face ID-inspired two-tone crystalline success chime
   faceIdSuccess() {
     if (!this.enabled()) return;
     this.ensureCtx();
@@ -52,10 +47,10 @@ const SFX = {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "sine";
-      const t0 = now + i * 0.075;
+      const t0 = now + i * 0.072;
       osc.frequency.setValueAtTime(freq, t0);
       gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(0.16, t0 + 0.015);
+      gain.gain.linearRampToValueAtTime(0.15, t0 + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
       osc.connect(gain).connect(this.ctx.destination);
       osc.start(t0);
@@ -64,25 +59,39 @@ const SFX = {
   }
 };
 
-let faceIdTimer = null;
-function showFaceIdToast(label = "掌握 +1") {
-  const el = document.getElementById("faceIdOverlay");
-  const txt = document.getElementById("faceIdLabel");
-  txt.textContent = label;
-  // Reset SVG stroke animation cleanly
+let islandTimer = null;
+function showFaceIdIsland(label = "记忆已强化") {
+  const el = document.getElementById("faceIdIsland");
+  document.getElementById("faceIdLabel").textContent = label;
   const svg = el.querySelector("svg");
-  const clone = svg.cloneNode(true);
-  svg.replaceWith(clone);
+  svg.replaceWith(svg.cloneNode(true));
   el.classList.remove("hidden");
   SFX.faceIdSuccess();
-  clearTimeout(faceIdTimer);
-  faceIdTimer = setTimeout(() => el.classList.add("hidden"), 1150);
+  clearTimeout(islandTimer);
+  islandTimer = setTimeout(() => el.classList.add("hidden"), 1200);
 }
 
-async function speakWord(word) {
+function speakWord(word) {
   if (!word) return;
   fetch(`/api/speak?word=${encodeURIComponent(word)}`).catch(() => {});
 }
+
+function retentionColor(pct) {
+  if (pct >= 85) return "var(--green)";
+  if (pct >= 60) return "var(--amber)";
+  return "var(--red)";
+}
+
+function scaffoldLabel(lv) {
+  if (lv <= 1) return { cls: "lv1", text: "Lv.1 初遇 · 首尾脚手架" };
+  if (lv === 2) return { cls: "lv2", text: "Lv.2 熟悉 · 首字母提示" };
+  return { cls: "lv3", text: "Lv.3 掌握 · 零提示盲拼" };
+}
+
+// Theme Switcher (Apple Light / Dark)
+document.getElementById("themeToggle").addEventListener("change", e => {
+  document.documentElement.setAttribute("data-theme", e.target.checked ? "light" : "dark");
+});
 
 // App State
 const state = {
@@ -95,40 +104,19 @@ const state = {
     phase: 0, // 0=Learn, 1=Erase&RecallMeaning, 2=SpellWord
     idx: 0,
     erased: false,
+    reveal: null, // { ok, title, sub, word, meaning, example } -> pauses to show original word & meaning!
+    peekWord: false,
     typed: "",
     wrongIdx: -1,
     mistakes: 0,
     recallMistakes: {},
     combo: 0,
-    wordStart: 0,
-    feedback: "",
-    feedbackType: ""
+    wordStart: 0
   },
-  match: {
-    left: [],
-    right: [],
-    matched: new Set(),
-    selLeft: -1,
-    mistakes: 0,
-    start: 0,
-    timerId: null
-  },
-  rush: {
-    active: false,
-    pool: [],
-    idx: 0,
-    typed: "",
-    wrong: false,
-    score: 0,
-    combo: 0,
-    totalKeys: 0,
-    goodKeys: 0,
-    endAt: 0,
-    timerId: null
-  }
+  match: { left: [], right: [], matched: new Set(), selLeft: -1, mistakes: 0, start: 0, timerId: null },
+  rush: { active: false, pool: [], idx: 0, typed: "", wrong: false, score: 0, combo: 0, totalKeys: 0, goodKeys: 0, endAt: 0, timerId: null }
 };
 
-// Bootstrap & API
 async function refreshBootstrap() {
   const res = await fetch("/api/bootstrap");
   state.bootstrap = await res.json();
@@ -157,10 +145,10 @@ async function loadDeck(deckId) {
   renderRushArena();
 }
 
-// Navigation
 document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
 });
+document.getElementById("deckSelect").addEventListener("change", e => loadDeck(e.target.value));
 
 function switchView(name) {
   state.view = name;
@@ -170,26 +158,32 @@ function switchView(name) {
   if (name === "dashboard" || name === "weak" || name === "rush") refreshBootstrap();
 }
 
-document.getElementById("deckSelect").addEventListener("change", e => loadDeck(e.target.value));
-
-// ================= VIEW 1: STUDY (3 PHASES) =================
+// ================= VIEW 1: STUDY (LEARN -> RECALL -> SPELL + INTERLEAVED RE-QUEUE) =================
 function startStudyBatch(words) {
   state.study = {
-    batch: words.slice(0, 5),
+    batch: words.slice(0, 5).map(w => ({ ...w, _requeued: false })),
     phase: 0,
     idx: 0,
     erased: false,
+    reveal: null,
+    peekWord: false,
     typed: "",
     wrongIdx: -1,
     mistakes: 0,
     recallMistakes: {},
     combo: 0,
-    wordStart: Date.now(),
-    feedback: "",
-    feedbackType: ""
+    wordStart: Date.now()
   };
   renderStudy();
   if (state.study.batch[0]) speakWord(state.study.batch[0].text);
+}
+
+// Interleaved Re-queue: insert missed word 2-3 cards later so working memory flushes first
+function scheduleInterleavedRequeue(word) {
+  if (word._requeued) return; // cap at 1 interleaved re-queue per round
+  const st = state.study;
+  const insertPos = Math.min(st.batch.length, st.idx + 3);
+  st.batch.splice(insertPos, 0, { ...word, _requeued: true });
 }
 
 function matchChineseMeaning(word, input) {
@@ -203,29 +197,85 @@ function matchChineseMeaning(word, input) {
   return (word.meaning || "").includes(s);
 }
 
+function renderCardMetaBar(w) {
+  const sc = scaffoldLabel(w.scaffold_level || 1);
+  const ret = w.reps > 0 ? w.retention : 100;
+  const retLabel = w.reps > 0 ? `留存 ${ret}%` : "新词";
+  return `
+    <div class="card-meta-bar">
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="tag-pill ${sc.cls}">${sc.text}</span>
+        ${w._requeued ? `<span class="tag-pill requeue">穿插回炉巩固</span>` : ""}
+      </div>
+      <div class="decay-mini" title="FSRS 实时记忆留存率">
+        <span>${retLabel}</span>
+        <div class="decay-track">
+          <div class="decay-fill" style="width:${ret}%;background:${retentionColor(ret)}"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderStudy() {
   const st = state.study;
-  document.querySelectorAll(".pill").forEach(p => {
+  document.querySelectorAll(".seg-item").forEach(p => {
     const ph = Number(p.dataset.phase);
     p.classList.toggle("active", ph === st.phase);
     p.classList.toggle("done", ph < st.phase);
   });
   document.getElementById("studyProgress").textContent = `${Math.min(st.idx + 1, st.batch.length)} / ${st.batch.length}`;
-  document.getElementById("studyCombo").textContent = `🔥 ${st.combo} 连击`;
+  document.getElementById("studyCombo").textContent = `连击 ${st.combo}`;
 
   const card = document.getElementById("studyCard");
-  if (!st.batch.length) {
-    card.innerHTML = `<div class="meaning-hero">本组词汇已全部完成 🎉</div><button class="btn primary" onclick="loadDeck(state.deckId)">再来一组</button>`;
+  if (!st.batch.length || st.idx >= st.batch.length) {
+    card.innerHTML = `
+      <div class="word-hero" style="font-size:36px;color:var(--green)">本组学习完成</div>
+      <div class="feedback-line">已更新 FSRS 遗忘曲线与留存率血条</div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="loadDeck(state.deckId)">继续下一组</button>
+        <button class="btn secondary" onclick="switchView('match')">词义连连看巩固</button>
+        <button class="btn secondary" onclick="switchView('dashboard')">查看记忆仪表盘</button>
+      </div>
+    `;
     return;
   }
 
   const w = st.batch[st.idx];
+  const metaHtml = renderCardMetaBar(w);
+
+  // If in post-answer Reference Reveal (对照显词), show original word + original meaning cleanly
+  if (st.reveal) {
+    const rv = st.reveal;
+    card.innerHTML = `
+      ${metaHtml}
+      <div class="reveal-box ${rv.ok ? "ok" : "err"}">
+        <div class="reveal-sub" style="color:${rv.ok ? "var(--green)" : "var(--red)"};font-weight:600">${rv.title}</div>
+        <div class="reveal-word">${rv.word}</div>
+        <div class="reveal-meaning">${rv.meaning}</div>
+        <div class="reveal-sub">"${rv.example}"</div>
+        ${rv.sub ? `<div class="reveal-sub" style="margin-top:4px">${rv.sub}</div>` : ""}
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="continueAfterRevealBtn">继续下一词 (Enter)</button>
+        <button class="btn secondary" onclick="speakWord('${rv.word}')">重播发音</button>
+      </div>
+    `;
+    document.getElementById("continueAfterRevealBtn").onclick = continueAfterReveal;
+    return;
+  }
 
   if (st.phase === 0) {
-    // Phase 1: Learn
+    // Stage 1: Learn
     card.innerHTML = `
+      ${metaHtml}
       <div class="word-hero">${w.text}</div>
-      <div class="phonetic">${w.phonetic} <button class="btn ghost" style="padding:4px 10px" onclick="speakWord('${w.text}')">🔊</button></div>
+      <div class="phonetic">
+        ${w.phonetic}
+        <button class="btn secondary icon-only" onclick="speakWord('${w.text}')" title="播放发音">
+          <svg class="sf-icon sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
       <div class="meaning-hero">${w.meaning}</div>
       <div class="example-hero">"${w.example}"</div>
       <div class="btn-row">
@@ -234,18 +284,23 @@ function renderStudy() {
     `;
     document.getElementById("learnNextBtn").onclick = nextLearn;
   } else if (st.phase === 1) {
-    // Phase 2: Erase word -> write Chinese meaning
+    // Stage 2: Erase word -> recall Chinese meaning (with Reference Reveal on submit!)
     card.innerHTML = `
+      ${metaHtml}
       <div class="word-hero ${st.erased ? "erased" : ""}">${w.text}</div>
-      <div class="phonetic">${w.phonetic} <button class="btn ghost" style="padding:4px 10px" onclick="speakWord('${w.text}')">🔊</button></div>
+      <div class="phonetic">
+        ${w.phonetic}
+        <button class="btn secondary icon-only" onclick="speakWord('${w.text}')">
+          <svg class="sf-icon sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
       ${!st.erased
-        ? `<div class="feedback-line">看一眼这个词，准备好后把它抹去并写出中文意思</div>
+        ? `<div class="feedback-line">记住拼写与读音，按 Space 抹去原词并写出中文意思</div>
            <div class="btn-row"><button class="btn primary" id="eraseBtn">抹去单词，开始默写 (Space)</button></div>`
-        : `<input id="meaningInput" class="meaning-input" placeholder="输入中文释义关键词后按 Enter" autocomplete="off" />
-           <div class="feedback-line ${st.feedbackType}">${st.feedback}</div>
+        : `<input id="meaningInput" class="meaning-input" placeholder="输入中文释义后按 Enter（提交后显示原词对照）" autocomplete="off" />
            <div class="btn-row">
-             <button class="btn primary" id="submitMeaningBtn">提交答案 (Enter)</button>
-             <button class="btn ghost" id="skipMeaningBtn">忘了 / 看答案</button>
+             <button class="btn primary" id="submitMeaningBtn">提交并对照原词 (Enter)</button>
+             <button class="btn secondary" id="skipMeaningBtn">忘了 · 看原词与释义</button>
            </div>`
       }
     `;
@@ -253,7 +308,6 @@ function renderStudy() {
       document.getElementById("eraseBtn").onclick = () => {
         SFX.keyClick();
         st.erased = true;
-        st.feedback = "";
         renderStudy();
         document.getElementById("meaningInput")?.focus();
       };
@@ -266,31 +320,64 @@ function renderStudy() {
         SFX.errorThud();
         st.recallMistakes[w.id] = (st.recallMistakes[w.id] || 0) + 2;
         st.combo = 0;
-        st.feedback = `参考释义：${w.meaning}`;
-        st.feedbackType = "err";
-        setTimeout(() => advanceRecall(), 850);
+        scheduleInterleavedRequeue(w);
+        st.reveal = {
+          ok: false,
+          title: "已加入穿插回炉队列（2–3 词后再次强化）",
+          word: w.text,
+          meaning: w.meaning,
+          example: w.example,
+          sub: "对照记住原词和中文意思后按 Enter 继续"
+        };
         renderStudy();
       };
     }
   } else if (st.phase === 2) {
-    // Phase 3: Meaning -> Spell English word
+    // Stage 3: Meaning -> Spell English word with Progressive Scaffolding & Peek Original Word
+    const lv = w.scaffold_level || 1;
+    const len = w.text.length;
     const slotsHtml = [...w.text].map((ch, i) => {
       let cls = "slot";
       let display = "";
-      if (i < st.typed.length) { cls += " typed"; display = ch; }
-      else if (i === st.typed.length) { cls += st.wrongIdx === i ? " wrong" : " current"; }
+      if (i < st.typed.length) {
+        cls += " typed";
+        display = ch;
+      } else if (i === st.typed.length) {
+        cls += st.wrongIdx === i ? " wrong" : " current";
+        if (st.peekWord || (lv === 1 && (i === 0 || i === len - 1)) || (lv === 2 && i === 0)) {
+          display = ch;
+          cls += " hint";
+        }
+      } else {
+        if (st.peekWord || (lv === 1 && (i === 0 || i === len - 1)) || (lv === 2 && i === 0)) {
+          display = ch;
+          cls += " hint";
+        }
+      }
       return `<div class="${cls}">${display}</div>`;
     }).join("");
 
     card.innerHTML = `
+      ${metaHtml}
       <div class="meaning-hero">${w.meaning}</div>
-      <div class="phonetic">${w.phonetic} <button class="btn ghost" style="padding:4px 10px" onclick="speakWord('${w.text}')">🔊 发音提示</button></div>
+      <div class="phonetic">
+        ${w.phonetic}
+        <button class="btn secondary icon-only" onclick="speakWord('${w.text}')" title="发音提示">
+          <svg class="sf-icon sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
       <div class="letter-slots">${slotsHtml}</div>
-      <div class="feedback-line ${st.feedbackType}">${st.feedback || "直接在键盘上盲拼出英文单词"}</div>
+      <div class="feedback-line">${st.peekWord ? `原词提示：${w.text}` : "直接盲拼英文单词 · 答完自动展示原词与原汉意对照"}</div>
       <div class="btn-row">
-        <button class="btn ghost" id="skipSpellBtn">跳过此词（记入错词本）</button>
+        <button class="btn secondary" id="peekBtn">${st.peekWord ? "隐藏原词" : "偷看原词 (Tab)"}</button>
+        <button class="btn secondary" id="skipSpellBtn">跳过并对照原词</button>
       </div>
     `;
+    document.getElementById("peekBtn").onclick = () => {
+      st.peekWord = !st.peekWord;
+      if (st.peekWord) st.mistakes++;
+      renderStudy();
+    };
     document.getElementById("skipSpellBtn").onclick = () => finishSpellWord(true);
   }
 }
@@ -313,28 +400,50 @@ function submitMeaning(val) {
   const w = st.batch[st.idx];
   if (matchChineseMeaning(w, val)) {
     st.combo++;
-    showFaceIdToast(`释义正确 · ${w.text}`);
-    advanceRecall();
+    showFaceIdIsland(`释义正确 · ${w.text}`);
+    st.reveal = {
+      ok: true,
+      title: `回答正确（你的输入：${val.trim()}）`,
+      word: w.text,
+      meaning: w.meaning,
+      example: w.example,
+      sub: "已解除抹词，对照完整释义后按 Enter 继续"
+    };
   } else {
     SFX.errorThud();
     st.recallMistakes[w.id] = (st.recallMistakes[w.id] || 0) + 1;
     st.combo = 0;
-    st.feedback = "未匹配到核心释义，再试一次或点「忘了」";
-    st.feedbackType = "err";
-    renderStudy();
+    scheduleInterleavedRequeue(w);
+    st.reveal = {
+      ok: false,
+      title: `未匹配（你的输入：${val.trim() || "空"}）· 已安排穿插回炉`,
+      word: w.text,
+      meaning: w.meaning,
+      example: w.example,
+      sub: "看清原词与释义后按 Enter 继续，稍后会再次抽考"
+    };
   }
+  renderStudy();
 }
 
-function advanceRecall() {
+function continueAfterReveal() {
   const st = state.study;
-  st.idx++;
+  SFX.keyClick();
+  st.reveal = null;
+  st.peekWord = false;
   st.erased = false;
-  st.feedback = "";
-  if (st.idx >= st.batch.length) {
+  st.typed = "";
+  st.mistakes = 0;
+  st.wrongIdx = -1;
+  st.idx++;
+
+  if (st.phase === 1 && st.idx >= st.batch.length) {
     st.phase = 2;
     st.idx = 0;
-    st.typed = "";
-    st.mistakes = 0;
+    st.wordStart = Date.now();
+  } else if (st.phase === 2 && st.idx >= st.batch.length) {
+    refreshBootstrap();
+  } else {
     st.wordStart = Date.now();
   }
   renderStudy();
@@ -358,33 +467,23 @@ async function finishSpellWord(skipped) {
     })
   });
   const data = await res.json();
+
   if (!skipped) {
-    showFaceIdToast(`${w.text} · FSRS ${data.rating}`);
+    showFaceIdIsland(`${w.text} · FSRS ${data.rating}`);
     speakWord(w.text);
   } else {
     SFX.errorThud();
+    scheduleInterleavedRequeue(w);
   }
 
-  st.idx++;
-  st.typed = "";
-  st.mistakes = 0;
-  st.wrongIdx = -1;
-  st.wordStart = Date.now();
-
-  if (st.idx >= st.batch.length) {
-    await refreshBootstrap();
-    const card = document.getElementById("studyCard");
-    card.innerHTML = `
-      <div class="word-hero" style="font-size:38px;color:var(--green)">🎉 本组 3 阶段学习完成！</div>
-      <div class="feedback-line">已写入 FSRS 记忆曲线调度 · 下次复习时间已自动安排</div>
-      <div class="btn-row">
-        <button class="btn primary" onclick="loadDeck(state.deckId)">继续下一组</button>
-        <button class="btn ghost" onclick="switchView('match')">玩一局词义连连看巩固</button>
-        <button class="btn ghost" onclick="switchView('dashboard')">查看记忆仪表盘</button>
-      </div>
-    `;
-    return;
-  }
+  st.reveal = {
+    ok: !skipped,
+    title: skipped ? "已跳过 · 已加入错词本与穿插回炉" : `拼写通过 · FSRS 评级 ${data.rating}`,
+    word: w.text,
+    meaning: w.meaning,
+    example: w.example,
+    sub: `实时记忆留存率已充能至 ${data.retention}% · 下次最佳复习：${data.next_due}`
+  };
   renderStudy();
 }
 
@@ -393,16 +492,16 @@ function renderWeakList() {
   const container = document.getElementById("weakList");
   const list = state.bootstrap?.weak_words || [];
   if (!list.length) {
-    container.innerHTML = `<div style="text-align:center;padding:30px;color:var(--green)">太稳了！目前没有需要急救的错词。</div>`;
+    container.innerHTML = `<div style="text-align:center;padding:34px;color:var(--green);font-weight:600">目前没有需要急救的薄弱词。</div>`;
     return;
   }
   container.innerHTML = list.map(item => `
     <div class="weak-row">
       <div>
-        <strong style="font-size:17px;color:var(--red)">${item.word.text}</strong>
-        <span style="color:var(--muted);margin-left:10px">${item.word.meaning}</span>
+        <strong style="font-size:16px;color:var(--red)">${item.word.text}</strong>
+        <span style="color:var(--text-secondary);margin-left:10px;font-size:14px">${item.word.meaning}</span>
       </div>
-      <div style="font-size:12px;color:var(--muted)">遗忘 ${item.lapses} 次 · 难度 ${item.difficulty.toFixed(1)}</div>
+      <div style="font-size:12px;color:var(--text-secondary)">遗忘 ${item.lapses} 次 · 难度 ${item.difficulty.toFixed(1)} · 留存 ${item.word.retention}%</div>
     </div>
   `).join("");
 }
@@ -440,9 +539,9 @@ function renderMatchBoard() {
   const board = document.getElementById("matchBoard");
   if (m.left.length && m.matched.size === m.left.length) {
     const sec = ((Date.now() - m.start) / 1000).toFixed(1);
-    board.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px">
-      <div class="word-hero" style="font-size:36px;color:var(--green)">⚡ 全部消除！${sec} 秒</div>
-      <p style="color:var(--muted);margin:12px 0 20px">失误 ${m.mistakes} 次</p>
+    board.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:42px">
+      <div class="word-hero" style="font-size:34px;color:var(--green)">全部消除 · ${sec} 秒</div>
+      <p style="color:var(--text-secondary);margin:10px 0 20px">本局失误 ${m.mistakes} 次</p>
       <button class="btn primary" onclick="initMatchGame()">再来一局</button>
     </div>`;
     return;
@@ -476,7 +575,7 @@ window.tryMatchRight = i => {
   if (lw.id === rw.id) {
     m.matched.add(lw.id);
     m.selLeft = -1;
-    showFaceIdToast(`消除 · ${lw.text}`);
+    showFaceIdIsland(`配对消除 · ${lw.text}`);
   } else {
     SFX.errorThud();
     m.mistakes++;
@@ -492,21 +591,13 @@ function startRush() {
   clearInterval(state.rush.timerId);
   const pool = [...state.deckWords].sort(() => Math.random() - 0.5);
   state.rush = {
-    active: true,
-    pool,
-    idx: 0,
-    typed: "",
-    wrong: false,
-    score: 0,
-    combo: 0,
-    totalKeys: 0,
-    goodKeys: 0,
+    active: true, pool, idx: 0, typed: "", wrong: false, score: 0, combo: 0, totalKeys: 0, goodKeys: 0,
     endAt: Date.now() + 180_000,
     timerId: setInterval(() => {
       const rem = Math.max(0, state.rush.endAt - Date.now());
-      const m = String(Math.floor(rem / 60000)).padStart(2, "0");
-      const s = String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
-      document.getElementById("rushTimer").textContent = `${m}:${s}`;
+      const mm = String(Math.floor(rem / 60000)).padStart(2, "0");
+      const ss = String(Math.floor((rem % 60000) / 1000)).padStart(2, "0");
+      document.getElementById("rushTimer").textContent = `${mm}:${ss}`;
       if (rem <= 0) finishRush();
     }, 200)
   };
@@ -523,7 +614,7 @@ async function finishRush() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ score: state.rush.score, accuracy: acc, deck: state.deckId })
   });
-  showFaceIdToast(`冲榜结算：${state.rush.score} 题`);
+  showFaceIdIsland(`冲榜结算 · ${state.rush.score} 题`);
   await refreshBootstrap();
   renderRushArena();
 }
@@ -534,9 +625,9 @@ function renderRushArena() {
   const arena = document.getElementById("rushArena");
   if (!r.active) {
     arena.innerHTML = `
-      <div class="meaning-hero">3 分钟内看中文拼英文，挑战答对题数极限！</div>
-      <div class="feedback-line">每次冲榜成绩会自动写入下方排行榜</div>
-      <button class="btn primary" onclick="startRush()">🚀 开始 3 分钟冲榜</button>
+      <div class="meaning-hero">3 分钟极限拼写冲榜</div>
+      <div class="feedback-line">答对越多排名越高，成绩自动计入下方双排行榜</div>
+      <button class="btn primary" onclick="startRush()">开始 3 分钟冲榜</button>
     `;
     return;
   }
@@ -553,32 +644,27 @@ function renderRushArena() {
     <div class="meaning-hero">${w.meaning}</div>
     <div class="letter-slots">${slots}</div>
     <div class="btn-row">
-      <button class="btn ghost" onclick="skipRushWord()">跳过</button>
-      <button class="btn ghost" onclick="finishRush()">提前交卷</button>
+      <button class="btn secondary" onclick="skipRushWord()">跳过</button>
+      <button class="btn secondary" onclick="finishRush()">提前交卷</button>
     </div>
   `;
 }
 
-window.skipRushWord = () => {
-  state.rush.idx++;
-  state.rush.typed = "";
-  state.rush.combo = 0;
-  renderRushArena();
-};
+window.skipRushWord = () => { state.rush.idx++; state.rush.typed = ""; state.rush.combo = 0; renderRushArena(); };
 
 function renderLeaderboards() {
   const rb = state.bootstrap?.rush_board || [];
   document.getElementById("rushBoardList").innerHTML = rb.length
-    ? rb.map((r, i) => `<div class="lb-row"><span>#${i + 1} ${r.player}</span><strong style="color:var(--green)">${r.score} 题 (${r.accuracy.toFixed(0)}%)</strong></div>`).join("")
+    ? rb.map((r, i) => `<div class="lb-row"><span>#${i + 1} ${r.player}</span><strong style="color:var(--green)">${r.score} 题 · ${r.accuracy.toFixed(0)}%</strong></div>`).join("")
     : `<div class="feedback-line">暂无冲榜记录</div>`;
 
   const mb = state.bootstrap?.mastery_board || [];
   document.getElementById("masteryBoardList").innerHTML = mb.length
-    ? mb.map((r, i) => `<div class="lb-row"><span>#${i + 1} ${r.player}</span><strong style="color:var(--amber)">${r.memorized} 词</strong></div>`).join("")
-    : `<div class="feedback-line">完成任意学习即可上榜</div>`;
+    ? mb.map((r, i) => `<div class="lb-row"><span>#${i + 1} ${r.player}</span><strong style="color:var(--blue)">${r.memorized} 词</strong></div>`).join("")
+    : `<div class="feedback-line">完成学习后自动上榜</div>`;
 }
 
-// ================= VIEW 5: DASHBOARD =================
+// ================= VIEW 5: DASHBOARD + LIVE MEMORY DECAY BARS =================
 function renderDashboard() {
   const b = state.bootstrap;
   if (!b) return;
@@ -588,12 +674,31 @@ function renderDashboard() {
     <div class="stat-box"><div class="stat-lbl">待急救薄弱词</div><div class="stat-val" style="color:var(--red)">${b.weak_words.length}</div></div>
   `;
 
+  const decayEl = document.getElementById("decayList");
+  const decay = b.decay_words || [];
+  decayEl.innerHTML = decay.length
+    ? decay.slice(0, 8).map(w => `
+        <div class="decay-row">
+          <div>
+            <strong>${w.text}</strong>
+            <span style="color:var(--text-secondary);margin-left:10px;font-size:13px">${w.meaning}</span>
+          </div>
+          <div class="decay-bar-wrap">
+            <div class="decay-track wide">
+              <div class="decay-fill" style="width:${w.retention}%;background:${retentionColor(w.retention)}"></div>
+            </div>
+            <span style="font-size:12.5px;font-weight:600;color:${retentionColor(w.retention)};width:38px;text-align:right">${w.retention}%</span>
+          </div>
+        </div>
+      `).join("")
+    : `<div class="feedback-line">完成任意一轮学习后，这里会实时展示每个词的 FSRS 记忆留存率血条。</div>`;
+
   const labels = ["今天", "明天", "+2天", "+3天", "+4天", "+5天", "+6天"];
   const maxVal = Math.max(1, ...b.forecast_7d);
   document.getElementById("forecastChart").innerHTML = b.forecast_7d.map((cnt, i) => `
     <div class="bar-col">
       <div class="bar-cnt">${cnt}</div>
-      <div class="bar-fill" style="height:${Math.max(8, (cnt / maxVal) * 110)}px"></div>
+      <div class="bar-fill" style="height:${Math.max(6, (cnt / maxVal) * 100)}px"></div>
       <div class="bar-lbl">${labels[i]}</div>
     </div>
   `).join("");
@@ -610,7 +715,10 @@ window.addEventListener("keydown", e => {
 
   if (state.view === "study") {
     const st = state.study;
-    if (!st.batch.length) return;
+    if (st.reveal && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault(); continueAfterReveal(); return;
+    }
+    if (!st.batch.length || st.idx >= st.batch.length) return;
     if (st.phase === 0 && (e.key === " " || e.key === "Enter")) {
       e.preventDefault(); nextLearn(); return;
     }
@@ -619,6 +727,7 @@ window.addEventListener("keydown", e => {
     }
     if (st.phase === 2) {
       const w = st.batch[st.idx];
+      if (e.key === "Tab") { e.preventDefault(); st.peekWord = !st.peekWord; if (st.peekWord) st.mistakes++; renderStudy(); return; }
       if (e.key === "Backspace") { st.typed = st.typed.slice(0, -1); st.wrongIdx = -1; renderStudy(); return; }
       if (e.key.length === 1 && /^[a-zA-Z-]$/.test(e.key)) {
         const expected = w.text[st.typed.length];
@@ -658,7 +767,7 @@ window.addEventListener("keydown", e => {
           r.score++;
           r.idx++;
           r.typed = "";
-          showFaceIdToast(`+1 题 · 累计 ${r.score}`);
+          showFaceIdIsland(`+1 题 · 累计 ${r.score}`);
         }
         renderRushArena();
       } else {
@@ -671,7 +780,6 @@ window.addEventListener("keydown", e => {
   }
 });
 
-// Init
 (async function init() {
   await refreshBootstrap();
   await loadDeck("daily");

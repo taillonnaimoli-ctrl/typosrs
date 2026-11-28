@@ -28,6 +28,19 @@ func TestScheduleAndForecast(t *testing.T) {
 	if fc[0] < 1 {
 		t.Fatalf("expected at least 1 card due today (lapsed), got %v", fc)
 	}
+
+	// Verify live retrievability decay & scaffolding progression
+	rNow := Retrievability(goodState, now)
+	rLater := Retrievability(goodState, now.Add(48*time.Hour))
+	if rNow <= rLater || rLater <= 0 {
+		t.Fatalf("expected retrievability to decay over time: now=%.3f later=%.3f", rNow, rLater)
+	}
+	if ScaffoldingLevel(CardState{}) != 1 {
+		t.Fatalf("expected new card to start at scaffolding level 1")
+	}
+	if ScaffoldingLevel(CardState{Reps: 3, Stability: 12.0}) != 3 {
+		t.Fatalf("expected high-stability card to reach scaffolding level 3")
+	}
 }
 
 func TestMatchMeaning(t *testing.T) {

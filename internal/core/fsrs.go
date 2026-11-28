@@ -75,6 +75,29 @@ func (c CardState) IsWeak() bool {
 	return c.Lapses > 0 || (c.Reps > 0 && c.Difficulty >= 6.5)
 }
 
+// Retrievability computes the live FSRS memory retention probability in [0, 1] at time now.
+func Retrievability(c CardState, now time.Time) float64 {
+	if c.Reps == 0 || c.Stability <= 0 {
+		return 0
+	}
+	elapsedDays := math.Max(0, now.Sub(c.LastReview).Hours()/24.0)
+	return clamp(forgettingCurve(elapsedDays, c.Stability), 0.0, 1.0)
+}
+
+// ScaffoldingLevel maps FSRS stability to a progressive hint level (Desirable Difficulty):
+// 1 = First encounter (first & last letter hints)
+// 2 = Familiar (first letter hint only)
+// 3 = Mastered (pure blind recall, zero letter hints)
+func ScaffoldingLevel(c CardState) int {
+	if c.Reps == 0 || c.Stability < 2.0 {
+		return 1
+	}
+	if c.Stability < 8.0 {
+		return 2
+	}
+	return 3
+}
+
 // Forecast7Days predicts how many reviewed cards become due on each of the next 7 days.
 // Index 0 = today (including overdue), 1 = tomorrow, ..., 6 = +6 days.
 func Forecast7Days(cards map[string]CardState, now time.Time) [7]int {

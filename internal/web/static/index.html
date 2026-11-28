@@ -1,129 +1,179 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>typosrs · 智能背单词</title>
+  <title>typosrs</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Sidebar -->
+    <!-- macOS Vibrancy Sidebar -->
     <aside class="sidebar">
+      <div class="window-dots" aria-hidden="true">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-green"></span>
+      </div>
+
       <div class="brand">
-        <div class="brand-icon">✦</div>
+        <!-- Custom Apple Squircle App Icon -->
+        <div class="app-squircle">
+          <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+            <defs>
+              <linearGradient id="sqGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2C2C2E"/>
+                <stop offset="100%" stop-color="#0A0A0C"/>
+              </linearGradient>
+              <linearGradient id="waveGrad" x1="7" y1="26" x2="33" y2="12" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0A84FF"/>
+                <stop offset="100%" stop-color="#30D158"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="10" fill="url(#sqGrad)"/>
+            <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.25" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+            <path d="M9 26.5C13 26.5 14.5 14 20 14C25.5 14 26.5 23.5 31 15.5" stroke="url(#waveGrad)" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="31" cy="15.5" r="2.6" fill="#30D158"/>
+          </svg>
+        </div>
         <div>
           <div class="brand-title">typosrs</div>
-          <div class="brand-sub">FSRS 智能记忆引擎</div>
+          <div class="brand-sub">FSRS 认知记忆引擎</div>
         </div>
       </div>
 
-      <div class="deck-selector">
-        <label for="deckSelect">当前词库</label>
-        <select id="deckSelect"></select>
+      <div class="sidebar-section">
+        <label class="section-label" for="deckSelect">词库</label>
+        <div class="select-wrap">
+          <select id="deckSelect"></select>
+        </div>
       </div>
 
-      <nav class="nav">
+      <nav class="nav" aria-label="主导航">
+        <div class="section-label">学习空间</div>
         <button class="nav-btn active" data-view="study">
-          <span class="nav-ico">🧠</span> 先记后考
+          <svg class="sf-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>先记后考</span>
         </button>
         <button class="nav-btn" data-view="weak">
-          <span class="nav-ico">🚑</span> 错词急救本
+          <svg class="sf-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          <span>错词急救本</span>
           <span class="badge" id="weakBadge">0</span>
         </button>
+
+        <div class="section-label" style="margin-top:12px">巩固与竞技</div>
         <button class="nav-btn" data-view="match">
-          <span class="nav-ico">⚡</span> 词义连连看
+          <svg class="sf-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>词义连连看</span>
         </button>
         <button class="nav-btn" data-view="rush">
-          <span class="nav-ico">🏆</span> 3分钟冲榜
+          <svg class="sf-icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+          <span>3 分钟冲榜</span>
         </button>
         <button class="nav-btn" data-view="dashboard">
-          <span class="nav-ico">📊</span> 记忆仪表盘
+          <svg class="sf-icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-7"/></svg>
+          <span>记忆仪表盘</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
         <label class="toggle-row">
-          <span>🔊 受击与成功音效</span>
-          <input type="checkbox" id="sfxToggle" checked />
+          <span class="toggle-label">
+            <svg class="sf-icon sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            受击与提示音效
+          </span>
+          <input type="checkbox" class="ios-switch" id="sfxToggle" checked />
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-label">
+            <svg class="sf-icon sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            浅色外观
+          </span>
+          <input type="checkbox" class="ios-switch" id="themeToggle" />
         </label>
       </div>
     </aside>
 
     <!-- Main Stage -->
     <main class="stage">
-      <!-- Face ID Style Success Overlay -->
-      <div id="faceIdOverlay" class="faceid-overlay hidden">
+      <!-- Centered Dynamic-Island Style Face ID Success Pill -->
+      <div id="faceIdIsland" class="faceid-island hidden" aria-live="polite">
         <div class="faceid-ring">
           <svg viewBox="0 0 80 80" class="faceid-svg">
             <circle class="faceid-circle" cx="40" cy="40" r="34" />
             <path class="faceid-check" d="M24 41 L35 52 L57 29" />
           </svg>
         </div>
-        <div id="faceIdLabel" class="faceid-label">掌握 +1</div>
+        <span id="faceIdLabel" class="faceid-label">记忆已强化</span>
       </div>
 
-      <!-- VIEW 1: Study (Learn -> Erase-Word Recall Meaning -> Spell Word) -->
+      <!-- VIEW 1: Study -->
       <section id="view-study" class="view active">
         <header class="view-header">
-          <div class="phase-pills">
-            <span class="pill" data-phase="0">1. 记忆卡片</span>
-            <span class="pill" data-phase="1">2. 抹词写义</span>
-            <span class="pill" data-phase="2">3. 看义拼词</span>
+          <div class="segmented-control" role="tablist">
+            <span class="seg-item" data-phase="0">1. 记忆卡片</span>
+            <span class="seg-item" data-phase="1">2. 抹词写义</span>
+            <span class="seg-item" data-phase="2">3. 看义拼词</span>
           </div>
           <div class="live-metrics">
-            <span id="studyProgress">1 / 5</span>
-            <span class="combo-pill" id="studyCombo">🔥 0 连击</span>
+            <span class="metric-chip" id="studyProgress">1 / 5</span>
+            <span class="metric-chip amber" id="studyCombo">连击 0</span>
           </div>
         </header>
 
-        <div class="glass-card study-card" id="studyCard">
-          <!-- Dynamic study stage rendered by app.js -->
-        </div>
+        <div class="surface-card study-card" id="studyCard"></div>
       </section>
 
       <!-- VIEW 2: Weak Words Hub -->
       <section id="view-weak" class="view">
         <header class="view-header">
-          <h2>🚑 错词急救本 & 薄弱词汇总</h2>
+          <div>
+            <h2>错词急救本</h2>
+            <p class="view-sub">自动筛选遗忘过或 FSRS 难度较高的薄弱词，支持一键穿插回炉</p>
+          </div>
           <button class="btn primary" id="startWeakBtn">专攻薄弱词</button>
         </header>
-        <div class="glass-card" id="weakList"></div>
+        <div class="surface-card" id="weakList"></div>
       </section>
 
       <!-- VIEW 3: Match Mini-Game -->
       <section id="view-match" class="view">
         <header class="view-header">
-          <h2>⚡ 词义连连看（5 组极速消消乐）</h2>
+          <div>
+            <h2>词义连连看</h2>
+            <p class="view-sub">支持鼠标点击，或键盘按 1–5 选英文 + a–e 极速配对</p>
+          </div>
           <div class="live-metrics">
-            <span id="matchTimer">0.0s</span>
-            <span id="matchMistakes">失误 0</span>
-            <button class="btn ghost" id="restartMatchBtn">换一组</button>
+            <span class="metric-chip" id="matchTimer">0.0s</span>
+            <span class="metric-chip" id="matchMistakes">失误 0</span>
+            <button class="btn secondary" id="restartMatchBtn">换一组</button>
           </div>
         </header>
-        <div class="glass-card match-board" id="matchBoard"></div>
-        <p class="hint-line">支持鼠标点击，或键盘按 <b>1-5</b> 选英文 + <b>a-e</b> 配对中文</p>
+        <div class="surface-card match-board" id="matchBoard"></div>
       </section>
 
       <!-- VIEW 4: 3-Minute Rush & Dual Leaderboard -->
       <section id="view-rush" class="view">
         <header class="view-header">
-          <h2>🏆 3 分钟极限冲榜 & 双排行榜</h2>
+          <div>
+            <h2>3 分钟冲榜挑战</h2>
+            <p class="view-sub">倒计时内看中文盲拼英文，自动刷新单局榜与累计记忆榜</p>
+          </div>
           <div class="live-metrics">
-            <span class="timer-pill" id="rushTimer">03:00</span>
-            <span class="combo-pill" id="rushScore">0 题</span>
+            <span class="metric-chip red" id="rushTimer">03:00</span>
+            <span class="metric-chip green" id="rushScore">0 题</span>
           </div>
         </header>
 
         <div class="rush-layout">
-          <div class="glass-card rush-arena" id="rushArena"></div>
+          <div class="surface-card rush-arena" id="rushArena"></div>
           <div class="leaderboards-grid">
-            <div class="glass-card lb-card">
-              <h3>⚡ 3 分钟冲榜 Top 10</h3>
+            <div class="surface-card lb-card">
+              <h3>3 分钟冲榜 Top 10</h3>
               <div id="rushBoardList"></div>
             </div>
-            <div class="glass-card lb-card">
-              <h3>📚 累计记忆词数榜</h3>
+            <div class="surface-card lb-card">
+              <h3>累计记忆词数榜</h3>
               <div id="masteryBoardList"></div>
             </div>
           </div>
@@ -133,16 +183,27 @@
       <!-- VIEW 5: Dashboard -->
       <section id="view-dashboard" class="view">
         <header class="view-header">
-          <h2>📊 记忆曲线 & 战报仪表盘</h2>
+          <div>
+            <h2>记忆曲线与战报仪表盘</h2>
+            <p class="view-sub">基于 FSRS 遗忘曲线实时计算每个词的脑内留存率</p>
+          </div>
         </header>
         <div class="stat-cards" id="dashStats"></div>
-        <div class="glass-card chart-card">
-          <h3>未来 7 天 FSRS 到期复习量预测</h3>
-          <div class="bar-chart" id="forecastChart"></div>
+
+        <div class="surface-card chart-card">
+          <h3>实时记忆留存率血条（按遗忘紧迫度排序）</h3>
+          <div class="decay-list" id="decayList"></div>
         </div>
-        <div class="glass-card chart-card">
-          <h3>近 14 天打卡热力图</h3>
-          <div class="heatmap" id="heatmapGrid"></div>
+
+        <div class="dash-bottom-grid">
+          <div class="surface-card chart-card">
+            <h3>未来 7 天到期复习预测</h3>
+            <div class="bar-chart" id="forecastChart"></div>
+          </div>
+          <div class="surface-card chart-card">
+            <h3>近 14 天打卡热力图</h3>
+            <div class="heatmap" id="heatmapGrid"></div>
+          </div>
         </div>
       </section>
     </main>

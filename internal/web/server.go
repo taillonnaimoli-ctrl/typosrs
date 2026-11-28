@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"math"
 	"net"
 	"net/http"
 	"os/exec"
 	"runtime"
+	"sort"
 	"time"
 
 	"github.com/taillonnaimoli-ctrl/typosrs/internal/audio"
@@ -46,7 +48,6 @@ func (s *Server) Start(addr string, openBrowser bool) error {
 
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		// Fallback to any available local port
 		ln, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			return err
@@ -77,6 +78,32 @@ func writeJSON(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+type enrichedWord struct {
+	core.Word
+	Retention     int     `json:"retention"`      // 0..100 live memory retention %
+	ScaffoldLevel int     `json:"scaffold_level"` // 1=初遇, 2=熟悉, 3=掌握
+	Reps          int     `json:"reps"`
+	Lapses        int     `json:"lapses"`
+	Stability     float64 `json:"stability"`
+}
+
+func (s *Server) enrichWords(words []core.Word, now time.Time) []enrichedWord {
+	out := make([]enrichedWord, 0, len(words))
+	for _, w := range words {
+		st := s.store.Data.Cards[w.ID]
+		ret := int(math.Round(core.Retrievability(st, now) * 100))
+		out = append(out, enrichedWord{
+			Word:          w,
+			Retention:     ret,
+			ScaffoldLevel: core.ScaffoldingLevel(st),
+			Reps:          st.Reps,
+			Lapses:        st.Lapses,
+			Stability:     math.Round(st.Stability*10) / 10,
+		})
+	}
+	return out
+}
+
 func (s *Server) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	allWords := storage.LoadAllWords()
@@ -84,19 +111,30 @@ func (s *Server) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 	fc := core.Forecast7Days(s.store.Data.Cards, now)
 
 	type weakItem struct {
-		Word       core.Word `json:"word"`
-		Lapses     int       `json:"lapses"`
-		Difficulty float64   `json:"difficulty"`
+		Word       enrichedWord `json:"word"`
+		Lapses     int          `json:"lapses"`
+		Difficulty float64      `json:"difficulty"`
 	}
 	weakList := make([]weakItem, 0, len(weak))
-	for _, wd := range weak {
-		st := s.store.Data.Cards[wd.ID]
+	for _, ew := range s.enrichWords(weak, now) {
+		st := s.store.Data.Cards[ew.ID]
 		weakList = append(weakList, weakItem{
-			Word:       wd,
+			Word:       ew,
 			Lapses:     st.Lapses,
 			Difficulty: st.Difficulty,
 		})
 	}
+
+	// Build live memory decay list (reviewed words sorted by lowest retention first)
+	var decayList []enrichedWord
+	for _, ew := range s.enrichWords(allWords, now) {
+		if ew.Reps > 0 {
+			decayList = append(decayList, ew)
+		}
+	}
+	sort.Slice(decayList, func(i, j int) bool {
+		return decayList[i].Retention < decayList[j].Retention
+	})
 
 	type deckInfo struct {
 		ID    string `json:"id"`
@@ -107,7 +145,6 @@ func (s *Server) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		decks = append(decks, deckInfo{ID: d.ID, Title: d.Title})
 	}
 
-	// Build 14-day heatmap array
 	type heatCell struct {
 		Date  string `json:"date"`
 		Count int    `json:"count"`
@@ -123,6 +160,7 @@ func (s *Server) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 		"decks":         decks,
 		"memorized":     s.store.MemorizedCount(),
 		"weak_words":    weakList,
+		"decay_words":   decayList,
 		"forecast_7d":   fc,
 		"heatmap_14d":   heatmap,
 		"rush_board":    s.store.TopRushScores(10),
@@ -140,7 +178,8 @@ func (s *Server) handleDeck(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	queue := s.store.BuildQueue(words, time.Now(), 5)
+	now := time.Now()
+	queue := s.store.BuildQueue(words, now, 5)
 	if len(queue) == 0 {
 		queue = words
 		if len(queue) > 5 {
@@ -149,8 +188,8 @@ func (s *Server) handleDeck(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]any{
 		"meta":  meta,
-		"words": words,
-		"queue": queue,
+		"words": s.enrichWords(words, now),
+		"queue": s.enrichWords(queue, now),
 	})
 }
 
@@ -181,9 +220,12 @@ func (s *Server) handleReview(w http.ResponseWriter, r *http.Request) {
 
 	st := s.store.Data.Cards[req.WordID]
 	writeJSON(w, map[string]any{
-		"rating":    rating.String(),
-		"next_due":  st.Due.Format("2006-01-02 15:04"),
-		"memorized": s.store.MemorizedCount(),
+		"rating":         rating.String(),
+		"next_due":       st.Due.Format("2006-01-02 15:04"),
+		"retention":      int(math.Round(core.Retrievability(st, now) * 100)),
+		"scaffold_level": core.ScaffoldingLevel(st),
+		"stability":      math.Round(st.Stability*10) / 10,
+		"memorized":      s.store.MemorizedCount(),
 	})
 }
 
