@@ -145,8 +145,10 @@ body {
 }
 .seg-item {
   padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
-  color: var(--text-secondary); transition: all 0.2s ease;
+  color: var(--text-secondary); background: transparent; border: none; cursor: pointer;
+  transition: all 0.2s ease;
 }
+.seg-item:hover { color: var(--text); }
 .seg-item.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
 .seg-item.done { color: var(--green); }
 

@@ -150,6 +150,25 @@ async function loadDeck(deckId) {
 document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
 });
+document.querySelectorAll(".seg-item").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const ph = Number(btn.dataset.phase);
+    const st = state.study;
+    if (!st.batch.length) return;
+    SFX.keyClick();
+    st.phase = ph;
+    st.idx = 0;
+    st.erased = false;
+    st.reveal = null;
+    st.peekWord = false;
+    st.typed = "";
+    st.mistakes = 0;
+    st.wrongIdx = -1;
+    st.wordStart = Date.now();
+    renderStudy();
+    if (ph < 2 && st.batch[0]) speakWord(st.batch[0].text);
+  });
+});
 document.getElementById("deckSelect").addEventListener("change", e => loadDeck(e.target.value));
 
 function switchView(name) {
