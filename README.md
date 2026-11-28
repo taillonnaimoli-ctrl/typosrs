@@ -6,6 +6,8 @@
 ![Go](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+![typosrs Desktop Preview](./docs/preview.png)
+
 ## Highlights / 核心亮点
 
 - **3-Stage Learn-Then-Test Flow（先记后考闭环）**
